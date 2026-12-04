@@ -1,0 +1,2357 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Active": {
+      "comment": "Status capsule next to the section title, shown while at least one stay-awake switch is on. Keep it very short.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运行中"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiv"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actif"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作動中"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "작동 중"
+          }
+        }
+      }
+    },
+    "All displays turn off; background tasks keep running": {
+      "comment": "One-line description under the Sleep Displays Now button.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有屏幕熄灭，后台任务继续运行"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Displays gehen aus, Aufgaben laufen im Hintergrund weiter"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las pantallas se apagan; las tareas siguen en segundo plano"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tous les écrans s’éteignent, les tâches en arrière-plan continuent"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべての画面が消え、処理は続行します"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 화면이 꺼지고 백그라운드 작업은 계속 실행됩니다"
+          }
+        }
+      }
+    },
+    "Apps using over 500 MB": {
+      "comment": "Section title above apps whose memory footprint exceeds 500 MB.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内存超过 500 MB"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps über 500 MB"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps con más de 500 MB"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps au-dessus de 500 Mo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "500 MB を超えるアプリ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "500MB를 넘는 앱"
+          }
+        }
+      }
+    },
+    "Bring memory use down to 60% or less": {
+      "comment": "Subtitle under Free Memory.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将占用降到 60% 以下"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auslastung auf 60 % oder weniger senken"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bajar el uso al 60 % o menos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramener l’usage à 60 % ou moins"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用率を 60% 以下にする"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용률을 60% 이하로 낮춥니다"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "comment": "Dismisses the force-quit confirmation.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャンセル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "취소"
+          }
+        }
+      }
+    },
+    "Analyze the disk, then choose what to remove": {
+      "comment": "Subtitle before disk analysis starts.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先分析磁盘，再勾选要清理的项目"
+          }
+        }
+      }
+    },
+    "Analyzing disk…": {
+      "comment": "Subtitle while the disk cleanup list is being measured.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在分析磁盘…"
+          }
+        }
+      }
+    },
+    "Analyzing… %@ found": {
+      "comment": "Subtitle while analyzing. The placeholder is the size found so far.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在分析… 已发现 %@"
+          }
+        }
+      }
+    },
+    "Can be removed": {
+      "comment": "Heading above the checklist of disk items the user can choose.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可清理"
+          }
+        }
+      }
+    },
+    "Clean %@": {
+      "comment": "Clean button after the user checks items. The placeholder is the selected size.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理 %@"
+          }
+        }
+      }
+    },
+    "Clean Selected": {
+      "comment": "Clean button before any checklist item is checked.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理所选"
+          }
+        }
+      }
+    },
+    "Cleaning the selected items…": {
+      "comment": "Subtitle while the checked disk items are being removed.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在清理所选项目…"
+          }
+        }
+      }
+    },
+    "Docker build cache": {
+      "comment": "Checklist row for unused Docker build cache.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Docker 构建缓存"
+          }
+        }
+      }
+    },
+    "Downloaded again the next time that iPhone is connected": {
+      "comment": "Detail under the iPhone debug symbols row.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次连接会重新下载"
+          }
+        }
+      }
+    },
+    "Images no container is using": {
+      "comment": "Detail under the unused Docker images row.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有容器在用的镜像"
+          }
+        }
+      }
+    },
+    "iPhone debug symbols": {
+      "comment": "Checklist row for Xcode iOS device symbols.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone 调试符号"
+          }
+        }
+      }
+    },
+    "Log files": {
+      "comment": "Detail under the user logs row.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日志文件"
+          }
+        }
+      }
+    },
+    "Rebuilt the next time an app needs them": {
+      "comment": "Detail under the user caches row.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次用到时会重新生成"
+          }
+        }
+      }
+    },
+    "Select what to remove": {
+      "comment": "Subtitle after analysis, while the user is checking items.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "勾选要清理的项目"
+          }
+        }
+      }
+    },
+    "The next build will be slower": {
+      "comment": "Detail under the Docker build cache row.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次构建会变慢"
+          }
+        }
+      }
+    },
+    "Unused Docker images": {
+      "comment": "Checklist row for Docker images no container is using.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用的 Docker 镜像"
+          }
+        }
+      }
+    },
+    "User caches": {
+      "comment": "Checklist row for the user Library Caches folder.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用户缓存"
+          }
+        }
+      }
+    },
+    "User logs": {
+      "comment": "Checklist row for the user Library Logs folder.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用户日志"
+          }
+        }
+      }
+    },
+    "About %@ to remove": {
+      "comment": "Subtitle once the cleanable size is known. The placeholder is a formatted size.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预计清理 %@"
+          }
+        }
+      }
+    },
+    "Cleaned %@ of %@": {
+      "comment": "Progress under the disk bar. The first placeholder is how much is done, the second is the estimate.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已清理 %@ / %@"
+          }
+        }
+      }
+    },
+    "Cleaning %@": {
+      "comment": "Names the cache folder currently being removed.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在清理 %@"
+          }
+        }
+      }
+    },
+    "Cleaning disk…": {
+      "comment": "Subtitle while disk cleanup is running.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在清理磁盘…"
+          }
+        }
+      }
+    },
+    "Cleaning unused Docker images…": {
+      "comment": "Shown under the progress bar while unused Docker images are removed.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在清理未使用的 Docker 镜像…"
+          }
+        }
+      }
+    },
+    "Estimating cleanable space…": {
+      "comment": "Subtitle while the app is still measuring caches and Docker.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在估计可清理大小…"
+          }
+        }
+      }
+    },
+    "Estimating… %@ found": {
+      "comment": "Subtitle while estimating. The placeholder is the size found so far.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在估计… 已发现 %@"
+          }
+        }
+      }
+    },
+    "Clears caches, logs, iPhone debug symbols, and unused Docker images": {
+      "comment": "Subtitle listing what the disk button removes.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理缓存、日志、iPhone 调试符号和未使用的 Docker 镜像"
+          }
+        }
+      }
+    },
+    "Closed %@. Memory is now %lld percent": {
+      "comment": "After a release that left the Mac responsive. First placeholder is app names.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已关闭 %@。内存 %lld%%"
+          }
+        }
+      }
+    },
+    "Closed %@. Still slow at %lld percent because Grok Build, Docker, and RustDesk are still open": {
+      "comment": "After closing every other app, the Mac is still under memory pressure. Grok Build is the updated Cursor.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已关闭 %@。仍偏慢，内存 %lld%%，因为 Grok Build、Docker 和 RustDesk 还在"
+          }
+        }
+      }
+    },
+    "Closed %@. %@ is still stuck on an external drive": {
+      "comment": "Some apps were force-quit, but these are still alive because the external disk has not answered. First placeholder is closed apps. Second is the stuck apps.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已关闭 %@。%@ 还卡在移动硬盘上，要等硬盘响应才能结束"
+          }
+        }
+      }
+    },
+    "Closes background apps using a lot of memory": {
+      "comment": "Subtitle of the one-click memory button.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭后台大应用，保留正在使用的"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließt Hintergrund-Apps mit hohem Speicherbedarf"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cierra apps en segundo plano que usan mucha memoria"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ferme les apps en arrière-plan qui utilisent beaucoup de mémoire"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモリを多く使う背面アプリを終了します"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리를 많이 쓰는 백그라운드 앱을 종료합니다"
+          }
+        }
+      }
+    },
+    "Eject External Drive": {
+      "comment": "Button that ejects external disks the way Finder does.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全推出外接硬盘"
+          }
+        }
+      }
+    },
+    "Ejecting external drives…": {
+      "comment": "Subtitle while external drives are being ejected.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在推出外接硬盘…"
+          }
+        }
+      }
+    },
+    "Ejects connected drives the way Finder does. A drive in use stays mounted": {
+      "comment": "Subtitle of the safe eject button.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "像访达一样弹出。正在使用的硬盘会留着"
+          }
+        }
+      }
+    },
+    "No external drive is connected": {
+      "comment": "Shown when safe eject finds no external disk.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有外接硬盘"
+          }
+        }
+      }
+    },
+    "Ejected %@": {
+      "comment": "Safe eject succeeded. The placeholder is a comma-separated list of volume names.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已安全推出 %@"
+          }
+        }
+      }
+    },
+    "%@ is in use and was not ejected": {
+      "comment": "Safe eject left the disk mounted because a file is open. The placeholder is a volume name.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 正在使用，没有推出"
+          }
+        }
+      }
+    },
+    "Ejected %@. %@ is in use and was not ejected": {
+      "comment": "Some external disks ejected and some were busy. First placeholder is ejected names, second is busy names.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已推出 %@。%@ 正在使用，没有推出"
+          }
+        }
+      }
+    },
+    "Ejected %@. The stuck processes can finish now, and the drive can be connected again": {
+      "comment": "After force-unmounting the external disk that stuck processes were waiting on. The placeholder is the volume name.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已推出移动硬盘 %@。卡住的旧进程会跟着结束，硬盘可以再接上"
+          }
+        }
+      }
+    },
+    "Ejected %@, but some processes are still there. A restart is the only way left": {
+      "comment": "The external disk was ejected, but a process is still stuck. The placeholder is the volume name.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已推出 %@，还有进程没消失，只能重启"
+          }
+        }
+      }
+    },
+    "Couldn't force quit %@. It is stuck on an external drive": {
+      "comment": "Force quit was signaled, but the apps are still alive waiting on an external disk. The placeholder is a comma-separated list of app names.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法强制退出 %@。它卡在移动硬盘上，要等硬盘响应才能结束"
+          }
+        }
+      }
+    },
+    "Force quits other apps. Keeps Docker, Grok Build, RustDesk, and macOS features": {
+      "comment": "Subtitle of the one-click memory button. Grok Build is the updated Cursor.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "强制退出其他应用，保留 Docker、Grok Build、RustDesk 和系统小功能"
+          }
+        }
+      }
+    },
+    "Closing background apps…": {
+      "comment": "Subtitle while background apps are being quit.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在关闭后台应用…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hintergrund-Apps werden beendet …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrando apps en segundo plano…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermeture des apps en arrière-plan…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "背面のアプリを終了しています…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백그라운드 앱을 종료하는 중…"
+          }
+        }
+      }
+    },
+    "Closing other apps…": {
+      "comment": "Subtitle while other apps are being quit.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在关闭其他应用…"
+          }
+        }
+      }
+    },
+    "Couldn't change this setting: %@": {
+      "comment": "Shown when changing Open at Login fails. The placeholder is the system's reason.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置失败：%@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Einstellung konnte nicht geändert werden: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo cambiar este ajuste: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de modifier ce réglage : %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定を変更できませんでした：%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정을 변경할 수 없습니다: %@"
+          }
+        }
+      }
+    },
+    "Couldn't force quit %@.": {
+      "comment": "Shown when force quit fails. The placeholder is a comma-separated list of app names.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法强制退出 %@。"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ konnte nicht sofort beendet werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo forzar la salida de %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de forcer %@ à quitter."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を強制終了できませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@을(를) 강제 종료하지 못했습니다."
+          }
+        }
+      }
+    },
+    "Couldn't run pmset: %@": {
+      "comment": "Sleep Displays Now failed: the system pmset tool could not be launched. The placeholder is the system's reason.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法启动 pmset：%@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pmset konnte nicht gestartet werden: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo ejecutar pmset: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de lancer pmset : %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pmsetを起動できませんでした：%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pmset을 실행할 수 없습니다: %@"
+          }
+        }
+      }
+    },
+    "Custom": {
+      "comment": "Countdown option: reveals hour and minute fields for an arbitrary duration.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personalizado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personnalisé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カスタム"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용자 지정"
+          }
+        }
+      }
+    },
+    "Display can turn off; background tasks keep running": {
+      "comment": "One-line description under the Keep Mac Awake switch.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕可以熄灭，后台任务继续运行"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display darf ausgehen, Aufgaben laufen im Hintergrund weiter"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La pantalla puede apagarse; las tareas siguen en segundo plano"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’écran peut s’éteindre, les tâches en arrière-plan continuent"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面は消えても、処理は続行します"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면은 꺼져도 백그라운드 작업은 계속 실행됩니다"
+          }
+        }
+      }
+    },
+    "Display stays on — ideal for videos and presentations": {
+      "comment": "One-line description under the Keep Display On switch.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕保持点亮，适合看视频或演示"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display bleibt an – ideal für Videos und Präsentationen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La pantalla sigue encendida, ideal para vídeos y presentaciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’écran reste allumé, idéal pour les vidéos et les présentations"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動画視聴やプレゼンに最適です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면이 계속 켜져 있어 영상 시청이나 발표에 알맞습니다"
+          }
+        }
+      }
+    },
+    "Duration": {
+      "comment": "Title of the countdown row; the duration picker sits on its trailing side.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "持续时长"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dauer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duración"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durée"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "継続時間"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지속 시간"
+          }
+        }
+      }
+    },
+    "Force Quit": {
+      "comment": "Button and confirmation title that force-quits the selected apps.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "强制退出"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sofort beenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forzar salida"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forcer à quitter"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "強制終了"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "강제 종료"
+          }
+        }
+      }
+    },
+    "Force quit %@? Unsaved changes will be lost.": {
+      "comment": "Confirmation when one app is selected. The placeholder is the app name.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "强制退出 %@？未保存的内容会丢失。"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sofort beenden? Nicht gesicherte Änderungen gehen verloren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Forzar salida de %@? Se perderán los cambios no guardados."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forcer %@ à quitter ? Les modifications non enregistrées seront perdues."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を強制終了しますか？保存していない内容は失われます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@을(를) 강제 종료할까요? 저장하지 않은 내용은 사라집니다."
+          }
+        }
+      }
+    },
+    "Force quit %lld apps? Unsaved changes will be lost.": {
+      "comment": "Confirmation when several apps are selected. The placeholder is the count.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "强制退出 %lld 个应用？未保存的内容会丢失。"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Apps sofort beenden? Nicht gesicherte Änderungen gehen verloren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Forzar salida de %lld apps? Se perderán los cambios no guardados."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forcer %lld apps à quitter ? Les modifications non enregistrées seront perdues."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 個のアプリを強制終了しますか？保存していない内容は失われます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 %lld개를 강제 종료할까요? 저장하지 않은 내용은 사라집니다."
+          }
+        }
+      }
+    },
+    "Free Disk Space": {
+      "comment": "Button that frees the agreed disk caches.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一键释放磁盘空间"
+          }
+        }
+      }
+    },
+    "Free Memory": {
+      "comment": "Button that asks the system to release cached memory.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一键释放内存"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speicher freigeben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liberar memoria"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Libérer la mémoire"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモリを解放"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리 해제"
+          }
+        }
+      }
+    },
+    "Freed %@": {
+      "comment": "Shown after disk cleanup. The placeholder is a formatted size.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已释放 %@"
+          }
+        }
+      }
+    },
+    "Freeing memory…": {
+      "comment": "Subtitle while a memory release is running.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在释放内存…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speicher wird freigegeben …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liberando memoria…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Libération de la mémoire…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモリを解放しています…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리를 해제하는 중…"
+          }
+        }
+      }
+    },
+    "hours": {
+      "comment": "Unit to the right of the hours field. Used for both singular and plural.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小时"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stunden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "horas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "heures"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時間"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시간"
+          }
+        }
+      }
+    },
+    "Keep Display On": {
+      "comment": "Switch title: stops the display from turning off.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕常亮"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display bleibt an"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pantalla siempre activa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écran toujours allumé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面を常時点灯"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 항상 켜기"
+          }
+        }
+      }
+    },
+    "Keep Mac Awake": {
+      "comment": "Switch title: blocks idle system sleep; the display may still turn off.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "防止休眠"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac bleibt wach"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac siempre activo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac toujours éveillé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Macをスリープさせない"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 잠자기 방지"
+          }
+        }
+      }
+    },
+    "Kept %@ because it is in use. Memory is %lld percent": {
+      "comment": "Shown when the only heavy app is the one the user is working in.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留了 %@，它正在使用。内存 %lld%"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bleibt geöffnet, weil es verwendet wird. Speicher %lld %"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se mantuvo %@ porque está en uso. Memoria al %lld %"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ reste ouvert car il est utilisé. Mémoire à %lld %"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用中の %@ は残しました。メモリ %lld%"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용 중인 %@은(는) 유지했습니다. 메모리 %lld%"
+          }
+        }
+      }
+    },
+    "Memory %lld percent": {
+      "comment": "Menu bar tooltip and accessibility value for the memory percentage next to the coffee cup.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内存占用 %lld%%"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbeitsspeicher %lld Prozent"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memoria al %lld por ciento"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mémoire à %lld pour cent"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモリ使用率 %lldパーセント"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리 사용률 %lld퍼센트"
+          }
+        }
+      }
+    },
+    "Memory is still %lld percent because other apps are using it": {
+      "comment": "Shown when a release finished above 60 percent. The placeholder is the integer percent.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前 %lld%%。正在使用的 App 会马上把内存占用回去"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch %lld %%. Andere Apps belegen den Rest."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sigue en %lld %%. Otras apps usan el resto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encore %lld %%. D’autres apps utilisent le reste."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在 %lld%%。残りは実行中のアプリが使用しています"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 %lld%%입니다. 나머지는 실행 중인 앱이 사용 중입니다"
+          }
+        }
+      }
+    },
+    "Memory use is now %lld percent": {
+      "comment": "Shown after memory release when usage is at or below 60. The placeholder is the integer percent.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已降至 %lld%%"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt bei %lld %%"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora al %lld %%"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descendu à %lld %%"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%% まで下がりました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%%까지 낮아졌습니다"
+          }
+        }
+      }
+    },
+    "minutes": {
+      "comment": "Unit to the right of the minutes field. Used for both singular and plural.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分钟"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minuten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "minutos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "minutes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "분"
+          }
+        }
+      }
+    },
+    "No app is using more than 500 MB": {
+      "comment": "Empty state for the heavy-app list.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有超过 500 MB 的应用"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine App nutzt mehr als 500 MB"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna app supera 500 MB"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune app au-dessus de 500 Mo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "500 MB を超えるアプリはありません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "500MB를 넘는 앱이 없습니다"
+          }
+        }
+      }
+    },
+    "No background app to close. Memory is %lld percent": {
+      "comment": "Shown when no background app is large enough to close.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有可关闭的后台应用。内存 %lld%"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Hintergrund-App zum Beenden. Speicher %lld %"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay apps en segundo plano para cerrar. Memoria al %lld %"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune app en arrière-plan à fermer. Mémoire à %lld %"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終了できる背面アプリはありません。メモリ %lld%"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "종료할 백그라운드 앱이 없습니다. 메모리 %lld%"
+          }
+        }
+      }
+    },
+    "No Limit": {
+      "comment": "Countdown option: stay on until the user turns it off.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不限时"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbegrenzt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin límite"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans limite"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無期限"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제한 없음"
+          }
+        }
+      }
+    },
+    "Nothing else to close. Memory is %lld percent": {
+      "comment": "Nothing besides the kept apps was running.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有其他可关闭的应用。内存 %lld%%"
+          }
+        }
+      }
+    },
+    "Nothing to remove": {
+      "comment": "Shown when the chosen caches were already empty.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有可清理的内容"
+          }
+        }
+      }
+    },
+    "Open at Login": {
+      "comment": "Footer switch: open this app automatically at login.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开机时启动"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei der Anmeldung öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir al iniciar sesión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir à l’ouverture de session"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログイン時に開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로그인 시 열기"
+          }
+        }
+      }
+    },
+    "pmset didn't respond within %lld seconds and was stopped.": {
+      "comment": "Sleep Displays Now failed: pmset timed out and was stopped. The placeholder is the number of seconds.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "pmset didn't respond within %lld second and was stopped."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "pmset didn't respond within %lld seconds and was stopped."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pmset 超过 %lld 秒未返回，已终止"
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "pmset hat nicht innerhalb von %lld Sekunde geantwortet und wurde beendet."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "pmset hat nicht innerhalb von %lld Sekunden geantwortet und wurde beendet."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "pmset no respondió en %lld segundo y se detuvo."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "pmset no respondió en %lld segundos y se detuvo."
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "pmset n’a pas répondu en %lld seconde et a été arrêté."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "pmset n’a pas répondu en %lld secondes et a été arrêté."
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pmsetが%lld秒以内に応答しなかったため、停止しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pmset이 %lld초 안에 응답하지 않아 중지했습니다."
+          }
+        }
+      }
+    },
+    "pmset exited with code %d.": {
+      "comment": "Sleep Displays Now failed: pmset returned a non-zero exit code. The placeholder is the code.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pmset 返回错误码 %d"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pmset wurde mit Code %d beendet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pmset terminó con el código %d."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pmset s’est terminé avec le code %d."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pmsetがエラーコード %d で終了しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pmset 오류 코드: %d"
+          }
+        }
+      }
+    },
+    "Quit %@": {
+      "comment": "Footer button that quits the app. The placeholder is the app name.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出 %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ beenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salir de %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitter %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@を終了"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 종료"
+          }
+        }
+      }
+    },
+    "Refresh": {
+      "comment": "Button at the trailing side of the heavy-app section. Reloads the list.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刷新"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktualisieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualiser"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새로고침"
+          }
+        }
+      }
+    },
+    "Show Icon in Dock": {
+      "comment": "Footer switch: whether the app icon appears in the Dock.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Dock 中显示图标"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbol im Dock anzeigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar icono en el Dock"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher l’icône dans le Dock"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dockにアイコンを表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dock에 아이콘 표시"
+          }
+        }
+      }
+    },
+    "Sleep Displays Now": {
+      "comment": "Button title: turns every display off right away without sleeping the system.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即息屏"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Displays sofort ausschalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poner las pantallas en reposo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettre les écrans en veille"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディスプレイを今すぐスリープ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 디스플레이 잠자기"
+          }
+        }
+      }
+    },
+    "Stay Awake": {
+      "comment": "Panel section title above the two stay-awake switches, the countdown and Sleep Displays Now.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "防休眠"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wach bleiben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evitar reposo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rester éveillé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スリープ防止"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠자기 방지"
+          }
+        }
+      }
+    },
+    "Turns off at %@": {
+      "comment": "Countdown row subtitle when the end time is today. The placeholder is a locale-formatted time such as 14:30 or 2:30 PM.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将于 %@ 关闭"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endet um %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termina a las %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S’arrête à %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@にオフ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 꺼짐"
+          }
+        }
+      }
+    },
+    "Turns off tomorrow at %@": {
+      "comment": "Countdown row subtitle when the end time is past midnight. The placeholder is a locale-formatted time such as 01:30 or 1:30 AM.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将于明天 %@ 关闭"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endet morgen um %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termina mañana a las %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S’arrête demain à %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明日%@にオフ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내일 %@에 꺼짐"
+          }
+        }
+      }
+    },
+    "Checking memory…": {
+      "comment": "Shown in the heavy-app list until the first scan finishes.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在查看内存…"
+          }
+        }
+      }
+    },
+    "Screenshot": {
+      "comment": "Button that starts an interactive screenshot.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "截图"
+          }
+        }
+      }
+    },
+    "Drag a region. Copy it, or pin it on screen": {
+      "comment": "Subtitle of the screenshot button.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖一块区域，可复制或贴在屏幕上"
+          }
+        }
+      }
+    },
+    "Copied to the clipboard": {
+      "comment": "Shown after a screenshot is copied.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制到剪贴板"
+          }
+        }
+      }
+    },
+    "Pin to Screen": {
+      "comment": "Pins the screenshot above other windows.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "贴到屏幕"
+          }
+        }
+      }
+    },
+    "Copy": {
+      "comment": "Copies the screenshot again.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制"
+          }
+        }
+      }
+    },
+    "Close": {
+      "comment": "Dismisses the screenshot bar.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭"
+          }
+        }
+      }
+    },
+    "Pinned Screenshot": {
+      "comment": "Title of a pinned screenshot window.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "贴在屏幕上的截图"
+          }
+        }
+      }
+    },
+    "Allow AwakeKeeper Lite to control this Mac so Command-F1 can take a screenshot": {
+      "comment": "Shown when the Command-F1 hotkey cannot be installed until Accessibility is allowed.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要在系统设置里允许 AwakeKeeper Lite 控制电脑，Command-F1 才能截图"
+          }
+        }
+      }
+    },
+    "Allow screen recording to take a screenshot": {
+      "comment": "Shown when Screen Recording permission is missing.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要先允许屏幕录制，才能截图"
+          }
+        }
+      }
+    },
+    "Couldn't start a screenshot": {
+      "comment": "Shown when the screenshot tool fails to launch.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法开始截图"
+          }
+        }
+      }
+    },
+    "Used %@/%@": {
+      "comment": "Startup disk usage in the panel header. Placeholders are already-formatted sizes such as 196.80 GB and 245.11 GB.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已使用 %@/%@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ von %@ belegt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ usados de %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ utilisés sur %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用中 %@/%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/%@ 사용 중"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

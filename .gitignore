@@ -1,0 +1,32 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Xcode 编译产物和本机状态
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM
+*.dSYM.zip
+*.app
+
+# Swift Package Manager 下载和编译结果
+.build/
+.swiftpm/
+Packages/
+SourcePackages/
+
+# CocoaPods、Carthage 安装下来的依赖
+Pods/
+Carthage/Build/
+Carthage/Checkouts/
+
+# 本机生成的知识图谱
+graphify-out/
