@@ -1,48 +1,81 @@
 import Foundation
 import Observation
 
-/// Force-quits every app except Docker, Grok Build, Cursor, RustDesk, this app, and macOS's own small features, then checks whether the machine
-/// is still stalling. A stuck quit on an external disk is killed again, but the disk stays mounted so Dock icons for apps
+/// Quits every app except Docker, Grok Build, Cursor, RustDesk, this app, and macOS's own small features, then checks whether the machine
+/// is still stalling. Apps first get a normal quit so they can save; whatever is still open is force-quit.
+/// A stuck quit on an external disk is killed again, but the disk stays mounted so Dock icons for apps
 /// installed there, including ego lite and Feishu, remain.
 @MainActor
 @Observable
 final class MemoryReclaimer {
     static let shared = MemoryReclaimer()
 
+    enum Outcome {
+        /// Memory is back down and the Mac answers quickly.
+        case smooth
+        /// Everything that may be closed is closed, but the kept apps still fill memory.
+        case stillBusy
+        /// An app would not die because it is waiting on an external drive.
+        case stuck
+    }
+
     private(set) var isRunning = false
+    /// What the button is doing right now, shown in place of its subtitle.
+    private(set) var progressText: String?
     private(set) var statusMessage: String?
-    private(set) var didReachTarget = false
+    private(set) var outcome: Outcome?
+
+    /// How long apps get to close on their own before they are force-quit.
+    private static let grace: Duration = .seconds(2)
 
     func reclaim() {
         guard !isRunning else { return }
         isRunning = true
         statusMessage = nil
-        didReachTarget = false
+        outcome = nil
+        progressText = String(localized: "Closing other apps…")
 
         Task {
-            defer { isRunning = false }
+            defer {
+                isRunning = false
+                progressText = nil
+            }
+            let before = MemoryMonitor.sample().usagePercent
             var closed: [String] = []
             var stuck: [String] = []
             var wakeNext = false
-            var smooth = Smoothness.measure()
-            for _ in 0..<4 {
-                let round = await HeavyAppList.shared.quitUnkeptApps(wakeExternalVolumes: wakeNext)
-                for name in round.closed where !closed.contains(name) {
+            var smooth = Smoothness(percent: before, level: 100, touchMilliseconds: 0)
+            for round in 0..<4 {
+                let victims = await HeavyAppList.shared.unkeptApps()
+                if !victims.isEmpty {
+                    progressText = String(localized: "Closing \(victims.count) apps…")
+                }
+                let result = await HeavyAppList.shared.quit(
+                    victims,
+                    grace: round == 0 ? Self.grace : .zero,
+                    wakeExternalVolumes: wakeNext,
+                    sweepLeftovers: true
+                )
+                for name in result.closed where !closed.contains(name) {
                     closed.append(name)
                 }
-                for name in stuck where !round.stuck.contains(name) && !closed.contains(name) {
+                for name in stuck where !result.stuck.contains(name) && !closed.contains(name) {
                     closed.append(name)
                 }
-                stuck = round.stuck
-                try? await Task.sleep(for: .milliseconds(stuck.isEmpty ? 700 : 1200))
+                stuck = result.stuck
+                progressText = String(localized: "Checking whether the Mac is still slow…")
+                if !result.closed.isEmpty || !stuck.isEmpty {
+                    try? await Task.sleep(for: .milliseconds(stuck.isEmpty ? 700 : 1200))
+                }
                 smooth = await Task.detached(priority: .userInitiated) {
                     Smoothness.measure()
                 }.value
                 wakeNext = !stuck.isEmpty
-                if stuck.isEmpty && (round.closed.isEmpty || !smooth.laggy) { break }
+                if stuck.isEmpty && (result.closed.isEmpty || !smooth.laggy) { break }
             }
             if !stuck.isEmpty {
-                let check = await HeavyAppList.shared.quitUnkeptApps(wakeExternalVolumes: true)
+                let remaining = await HeavyAppList.shared.unkeptApps()
+                let check = await HeavyAppList.shared.quit(remaining, wakeExternalVolumes: true, sweepLeftovers: true)
                 for name in check.closed where !closed.contains(name) {
                     closed.append(name)
                 }
@@ -54,28 +87,73 @@ final class MemoryReclaimer {
             closed.removeAll { stuck.contains($0) }
             MemoryMonitor.shared.refresh()
             await HeavyAppList.shared.refresh()
-            let shown = MemoryMonitor.shared.usagePercent
-            didReachTarget = stuck.isEmpty && !smooth.laggy
-            let closedNames = closed.joined(separator: ", ")
-            let stuckNames = stuck.joined(separator: ", ")
-            if !stuck.isEmpty && closed.isEmpty {
-                statusMessage = String(localized: "Couldn't force quit \(stuckNames). It is stuck on an external drive")
-            } else if !stuck.isEmpty {
-                statusMessage = String(localized: "Closed \(closedNames). \(stuckNames) is still stuck on an external drive")
-            } else if closed.isEmpty {
-                statusMessage = String(localized: "Nothing else to close. Memory is \(shown) percent")
-            } else if smooth.laggy {
-                statusMessage = String(localized: "Closed \(closedNames). Still slow at \(shown) percent because Grok Build, Docker, and RustDesk are still open")
-            } else {
-                statusMessage = String(localized: "Closed \(closedNames). Memory is now \(shown) percent")
-            }
+            let after = MemoryMonitor.shared.usagePercent
+            outcome = !stuck.isEmpty ? .stuck : (smooth.laggy ? .stillBusy : .smooth)
+            statusMessage = Self.message(
+                closed: closed,
+                stuck: stuck,
+                before: before,
+                after: after,
+                laggy: smooth.laggy,
+                holders: smooth.laggy ? Self.keptHolders() : nil
+            )
             #if DEBUG
-            if ProcessInfo.processInfo.environment["AWAKEKEEPER_RECLAIM"] != nil {
+            if ProcessInfo.processInfo.environment["AWAKEKEEPER_RECLAIM"] != nil
+                || ProcessInfo.processInfo.environment["AWAKEKEEPER_RECLAIM_ONLY"] != nil {
                 let line = "\(statusMessage ?? "") laggy=\(smooth.laggy) percent=\(smooth.percent) level=\(smooth.level) touchMs=\(smooth.touchMilliseconds)\n"
+                try? FileManager.default.createDirectory(atPath: "/tmp/dkl", withIntermediateDirectories: true)
                 try? line.write(toFile: "/tmp/dkl/reclaim-result.txt", atomically: true, encoding: .utf8)
             }
             #endif
         }
+    }
+
+    private static func message(
+        closed: [String],
+        stuck: [String],
+        before: Int,
+        after: Int,
+        laggy: Bool,
+        holders: String?
+    ) -> String {
+        let closedNames = AppNameList.summary(closed)
+        let stuckNames = AppNameList.summary(stuck)
+        if !stuck.isEmpty && closed.isEmpty {
+            return String(localized: "Couldn't force quit \(stuckNames). It is stuck on an external drive")
+        }
+        if !stuck.isEmpty {
+            return String(localized: "Closed \(closedNames). \(stuckNames) is still stuck on an external drive")
+        }
+        if closed.isEmpty {
+            if let holders {
+                return String(localized: "Nothing else to close. Memory is \(after) percent, mostly used by \(holders)")
+            }
+            return String(localized: "Nothing else to close. Memory is \(after) percent")
+        }
+        if laggy, let holders {
+            return String(localized: "Closed \(closedNames). Memory \(before) → \(after) percent, mostly used by \(holders)")
+        }
+        return String(localized: "Closed \(closedNames). Memory \(before) → \(after) percent")
+    }
+
+    /// The two kept apps using the most memory, such as "Grok Build (4.2 GB) and Docker (3.1 GB)".
+    private static func keptHolders() -> String? {
+        let kept = HeavyAppList.shared.apps.filter(HeavyAppList.shouldKeep).prefix(2)
+        guard !kept.isEmpty else { return nil }
+        return kept.map { app in
+            String(localized: "\(app.name) (\(MemoryByteFormat.string(from: app.bytes)))")
+        }
+        .formatted(.list(type: .and))
+    }
+}
+
+/// App names for one line of status text: all of them when there are three or fewer, otherwise the first three and the total.
+enum AppNameList {
+    static func summary(_ names: [String]) -> String {
+        guard names.count > 3 else { return names.formatted(.list(type: .and)) }
+        let separator = String(localized: "NameListSeparator", defaultValue: ", ", comment: "Separator between app names in a shortened list. Chinese uses 、.")
+        let shown = names.prefix(3).joined(separator: separator)
+        return String(localized: "\(shown) and others, \(names.count) apps in all")
     }
 }
 

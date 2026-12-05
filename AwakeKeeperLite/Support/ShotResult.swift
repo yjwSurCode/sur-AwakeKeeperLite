@@ -8,24 +8,30 @@ final class ShotPresenter {
     private var resultPanel: NSPanel?
     private var resultClose: DispatchWorkItem?
     private var pins: [PinPanel] = []
+    /// The pasteboard does not keep the provider alive; it is replaced by the next copy.
+    private var clipboardProvider: TIFFProvider?
 
     func present(file: URL) {
-        guard let image = NSImage(contentsOf: file), image.isValid, image.size.width > 1 else { return }
-        copyToClipboard(image)
-        showResult(image)
+        guard let png = try? Data(contentsOf: file),
+              let image = NSImage(data: png), image.isValid, image.size.width > 1 else { return }
+        copyToClipboard(png: png, image: image)
+        showResult(image, png: png)
     }
 
-    func copyToClipboard(_ image: NSImage) {
+    /// Puts the PNG `screencapture` wrote on the clipboard as is. TIFF, which a full-screen shot makes very large,
+    /// is only built if an app that reads nothing else pastes.
+    func copyToClipboard(png: Data, image: NSImage) {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
-        pasteboard.writeObjects([image])
-        guard let tiff = image.tiffRepresentation,
-              let rep = NSBitmapImageRep(data: tiff),
-              let png = rep.representation(using: .png, properties: [:]) else { return }
-        pasteboard.setData(png, forType: .png)
+        let item = NSPasteboardItem()
+        item.setData(png, forType: .png)
+        let provider = TIFFProvider(image: image)
+        item.setDataProvider(provider, forTypes: [.tiff])
+        clipboardProvider = provider
+        pasteboard.writeObjects([item])
     }
 
-    private func showResult(_ image: NSImage) {
+    private func showResult(_ image: NSImage, png: Data) {
         resultClose?.cancel()
         resultPanel?.orderOut(nil)
 
@@ -42,8 +48,8 @@ final class ShotPresenter {
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
-        panel.contentView = resultView(image: image, panel: panel)
-        place(panel, height: 72)
+        panel.contentView = resultView(image: image, png: png, panel: panel)
+        place(panel)
         panel.orderFrontRegardless()
         resultPanel = panel
 
@@ -57,7 +63,7 @@ final class ShotPresenter {
         DispatchQueue.main.asyncAfter(deadline: .now() + 8, execute: work)
     }
 
-    private func resultView(image: NSImage, panel: NSPanel) -> NSView {
+    private func resultView(image: NSImage, png: Data, panel: NSPanel) -> NSView {
         let root = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: 360, height: 72))
         root.material = .hudWindow
         root.state = .active
@@ -87,7 +93,7 @@ final class ShotPresenter {
             self.pin(image)
         }
         let copy = button(String(localized: "Copy"), x: 188) { [weak self] in
-            self?.copyToClipboard(image)
+            self?.copyToClipboard(png: png, image: image)
         }
         let close = button(String(localized: "Close"), x: 258) { [weak self, weak panel] in
             panel?.orderOut(nil)
@@ -175,14 +181,26 @@ final class ShotPresenter {
         pins.removeAll { $0 === panel }
     }
 
-    private func place(_ panel: NSPanel, height: CGFloat) {
+    private func place(_ panel: NSPanel) {
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
         let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1200, height: 800)
         panel.setFrameOrigin(NSPoint(
-            x: visible.midX - 180,
+            x: visible.midX - panel.frame.width / 2,
             y: visible.minY + 28
         ))
-        _ = height
+    }
+}
+
+private final class TIFFProvider: NSObject, NSPasteboardItemDataProvider {
+    private let image: NSImage
+
+    init(image: NSImage) {
+        self.image = image
+    }
+
+    func pasteboard(_ pasteboard: NSPasteboard?, item: NSPasteboardItem, provideDataForType type: NSPasteboard.PasteboardType) {
+        guard type == .tiff, let tiff = image.tiffRepresentation else { return }
+        item.setData(tiff, forType: .tiff)
     }
 }
 

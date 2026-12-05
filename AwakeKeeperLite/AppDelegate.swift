@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static let log = AppInfo.logger("AppDelegate")
 
     private var powerStateObserver: PowerStateObserver?
+    private var isRestoringSleepOnQuit = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if CommandLine.arguments.contains("--unregister-login-item") {
@@ -18,9 +19,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Self.log.info("\(AppInfo.displayName, privacy: .public) launched")
         Self.applyDockIconPolicy(showDockIcon: Preferences.shared.showDockIcon)
         _ = MemoryMonitor.shared
-        FrontAppTracker.shared.start()
+        _ = CPUTemperatureMonitor.shared
         // Keep Mac Awake starts on. The choice lasts for this session only.
         SleepInhibitor.shared.set(.preventIdleSleep, enabled: true)
+        Task { await LidCloseController.shared.reconcileOnLaunch() }
         StatusBarController.shared.install()
         ScreenshotHotkey.shared.install()
         if CommandLine.arguments.contains("--register-login-item") {
@@ -35,9 +37,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let lid = LidCloseController.shared
+        guard lid.needsRestoreOnQuit || lid.isBusy else { return .terminateNow }
+        // Wait until SleepDisabled is back off, so quitting does not leave the lid awake.
+        guard !isRestoringSleepOnQuit else { return .terminateLater }
+        isRestoringSleepOnQuit = true
+        Task {
+            let restored = await LidCloseController.shared.turnOffForQuit()
+            self.isRestoringSleepOnQuit = false
+            sender.reply(toApplicationShouldTerminate: restored)
+        }
+        return .terminateLater
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         powerStateObserver?.stop()
         MemoryMonitor.shared.stop()
+        CPUTemperatureMonitor.shared.stop()
         StatusBarController.shared.closePanel()
         SleepInhibitor.shared.disableAll()
         Self.log.info("\(AppInfo.displayName, privacy: .public) quit, assertions released")

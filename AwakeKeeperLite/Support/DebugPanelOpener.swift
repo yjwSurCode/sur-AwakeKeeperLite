@@ -4,6 +4,12 @@ import AppKit
 /// Debug-only aids for UI snapshots, driven by environment variables:
 /// - `AWAKEKEEPER_OPEN_PANEL`: open the menu bar panel shortly after launch.
 /// - `AWAKEKEEPER_ACTIVATE`: turn Keep Mac Awake on at launch.
+/// - `AWAKEKEEPER_RECLAIM`: run Free Memory at launch.
+///
+/// Read elsewhere, so the destructive buttons can be tried without touching real apps or data:
+/// - `AWAKEKEEPER_RECLAIM_ONLY`: Free Memory only closes apps whose bundle path starts with this prefix.
+/// - `AWAKEKEEPER_CLEAN_HOME`: Free Disk Space measures and cleans this folder instead of the home folder, and skips Docker.
+/// - `AWAKEKEEPER_EJECT_TEST_VOLUME`: Eject treats the disk image with this volume name as the only external drive.
 enum DebugPanelOpener {
     @MainActor
     static func openPanelIfRequested() {

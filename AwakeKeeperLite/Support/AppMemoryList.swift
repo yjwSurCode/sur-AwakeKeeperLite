@@ -67,7 +67,7 @@ final class HeavyAppList {
         }
         Task {
             let round = await Task.detached(priority: .userInitiated) {
-                AppMemorySnapshot.killAndClassify(chosen, wakeExternalVolumes: true)
+                AppMemorySnapshot.killAndClassify(chosen, wakeExternalVolumes: true, sweepLeftovers: false)
             }.value
             let stuckIDs = Set(round.stuckIDs)
             apps.removeAll { round.closedIDs.contains($0.id) && !stuckIDs.contains($0.id) }
@@ -77,36 +77,61 @@ final class HeavyAppList {
         }
     }
 
-    /// Force-quits every other app. Docker, Grok Build, Cursor, RustDesk, this app, and macOS's own small features stay.
+    /// Every running app except Docker, Grok Build, Cursor, RustDesk, this app, and macOS's own small features.
     /// Apps of any size are included, so a leftover helper on an external disk is not skipped.
-    func quitUnkeptApps(wakeExternalVolumes: Bool) async -> QuitRound {
+    func unkeptApps() async -> [HeavyApp] {
         let candidates = await Task.detached(priority: .utility) {
             AppMemorySnapshot.apps(over: 0)
         }.value
         let victims = candidates.filter { !Self.shouldKeep($0) }
-        guard !victims.isEmpty else { return QuitRound(closed: [], stuck: [], stuckVolumes: []) }
-        for app in victims {
+        #if DEBUG
+        if let only = ProcessInfo.processInfo.environment["AWAKEKEEPER_RECLAIM_ONLY"] {
+            return victims.filter { $0.bundlePath.hasPrefix(only) }
+        }
+        #endif
+        return victims
+    }
+
+    /// Asks the apps to quit and gives them `grace` to save and close, then force-quits whatever is left, helpers included.
+    /// `sweepLeftovers` also kills ego lite and Feishu helpers that outlived their app; only a full memory release wants that.
+    func quit(
+        _ targets: [HeavyApp],
+        grace: Duration = .zero,
+        wakeExternalVolumes: Bool,
+        sweepLeftovers: Bool
+    ) async -> QuitRound {
+        guard !targets.isEmpty else { return QuitRound(closed: [], stuck: [], stuckVolumes: []) }
+        if grace > .zero {
+            let asked = targets.flatMap { AppMemorySnapshot.askToQuit($0) }
+            let deadline = ContinuousClock.now + grace
+            while asked.contains(where: { !$0.isTerminated }), ContinuousClock.now < deadline {
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
+        for app in targets {
             AppMemorySnapshot.requestTermination(of: app)
         }
+        #if DEBUG
+        let sweep = sweepLeftovers && ProcessInfo.processInfo.environment["AWAKEKEEPER_RECLAIM_ONLY"] == nil
+        #else
+        let sweep = sweepLeftovers
+        #endif
         let round = await Task.detached(priority: .userInitiated) {
-            AppMemorySnapshot.killAndClassify(victims, wakeExternalVolumes: wakeExternalVolumes)
+            AppMemorySnapshot.killAndClassify(targets, wakeExternalVolumes: wakeExternalVolumes, sweepLeftovers: sweep)
         }.value
         let stuckIDs = Set(round.stuckIDs)
         apps.removeAll { round.closedIDs.contains($0.id) && !stuckIDs.contains($0.id) }
         return QuitRound(closed: round.closedNames, stuck: round.stuckNames, stuckVolumes: round.stuckVolumes)
     }
 
-    /// Unmounts an external disk. Memory release does not call this: ego lite and Feishu live on that
-    /// disk, and ejecting it removes their Dock icons.
-    func eject(volumes: [String]) async -> [String] {
-        let unique = Array(Set(volumes)).filter { $0.hasPrefix("/Volumes/") }
-        guard !unique.isEmpty else { return [] }
-        return await Task.detached(priority: .userInitiated) {
-            unique.compactMap { volume -> String? in
-                guard AppMemorySnapshot.forceEject(volumePath: volume) else { return nil }
-                return URL(fileURLWithPath: volume).lastPathComponent
-            }
-        }.value
+    /// Groups processes into the apps that own them, the way the heavy-app list does.
+    nonisolated static func owners(of pids: Set<Int32>) -> [HeavyApp] {
+        AppMemorySnapshot.apps(holding: pids)
+    }
+
+    /// A process outside any `.app`, as returned by `owners(of:)`. It is shown by name but `quit` never touches it.
+    nonisolated static func isLooseProcess(_ app: HeavyApp) -> Bool {
+        AppMemorySnapshot.isLoose(app)
     }
 
     /// Docker, Grok Build, Cursor, and RustDesk stay open. So does AwakeKeeper Lite, and the small macOS features
@@ -199,15 +224,66 @@ private enum AppMemorySnapshot {
         }
     }
 
-    /// Asks Launch Services to kill the app. External disks skip the bundle read, so ego lite and Feishu are matched by their known identifiers and by both the symlink and the real path.
+    /// Processes under these pids, grouped by the app that owns them. A process outside any `.app` is listed by itself,
+    /// keyed by its pid so that quitting it can never match other copies of the same executable.
+    static func apps(holding pids: Set<Int32>) -> [HeavyApp] {
+        guard !pids.isEmpty else { return [] }
+        let processes = listProcesses()
+        var grouped: [String: (bytes: UInt64, pids: [Int32])] = [:]
+        var loose: [HeavyApp] = []
+        for pid in pids.sorted() {
+            guard let process = processes[pid] else { continue }
+            if let bundlePath = owningApp(of: pid, processes: processes) {
+                var group = grouped[bundlePath] ?? (0, [])
+                group.bytes += process.bytes
+                group.pids.append(pid)
+                grouped[bundlePath] = group
+            } else {
+                let name = process.name.isEmpty ? URL(fileURLWithPath: process.path).lastPathComponent : process.name
+                loose.append(HeavyApp(bundlePath: loosePrefix + String(pid), bundleIdentifier: nil, name: name, bytes: process.bytes, pids: [pid]))
+            }
+        }
+        let bundles = grouped.map { path, group in
+            HeavyApp(
+                bundlePath: path,
+                bundleIdentifier: bundleIdentifier(for: path),
+                name: displayName(for: path),
+                bytes: group.bytes,
+                pids: group.pids
+            )
+        }
+        return (bundles + loose).sorted { $0.bytes > $1.bytes }
+    }
+
+    /// Sends each matching app a normal quit, so it can save its windows. Returns the apps that were asked.
+    @MainActor
+    static func askToQuit(_ app: HeavyApp) -> [NSRunningApplication] {
+        let matches = runningApplications(matching: app)
+        for application in matches {
+            application.terminate()
+        }
+        return matches
+    }
+
+    /// Asks Launch Services to kill the app.
     @MainActor
     @discardableResult
     static func requestTermination(of app: HeavyApp) -> Bool {
-        var signaled = false
+        let matches = runningApplications(matching: app)
+        for application in matches {
+            application.forceTerminate()
+        }
+        return !matches.isEmpty
+    }
+
+    /// External disks skip the bundle read, so ego lite and Feishu are matched by their known identifiers and by both the symlink and the real path.
+    @MainActor
+    private static func runningApplications(matching app: HeavyApp) -> [NSRunningApplication] {
+        guard !isLoose(app) else { return [] }
         let family = stubbornFamily(of: app.bundlePath)
         let identifier = app.bundleIdentifier ?? bundleIdentifier(for: app.bundlePath) ?? ""
-        for application in NSWorkspace.shared.runningApplications {
-            guard application.processIdentifier != getpid() else { continue }
+        return NSWorkspace.shared.runningApplications.filter { application in
+            guard application.processIdentifier != getpid() else { return false }
             let url = application.bundleURL?.path ?? ""
             let id = application.bundleIdentifier ?? ""
             let sameBundle = !url.isEmpty && aliases(of: app.bundlePath).contains { alias in
@@ -221,19 +297,24 @@ private enum AppMemorySnapshot {
             case nil:
                 !identifier.isEmpty && id == identifier
             }
-            guard sameBundle || sameFamily else { continue }
-            application.forceTerminate()
-            signaled = true
+            return sameBundle || sameFamily
         }
-        return signaled
+    }
+
+    /// Loose processes from `apps(holding:)` have no bundle to match against.
+    private static let loosePrefix = "pid:"
+
+    static func isLoose(_ app: HeavyApp) -> Bool {
+        app.bundlePath.hasPrefix(loosePrefix)
     }
 
     /// Kills every process inside these bundles. When asked, reads a file on the external volume first,
     /// so a process already stuck exiting can finish once the disk answers.
     /// ego lite and Feishu are killed again for a short while, because their helpers restart each other
     /// and their paths on an external disk are sometimes blank.
-    static func killAndClassify(_ apps: [HeavyApp], wakeExternalVolumes: Bool) -> QuitClassification {
-        var targets = apps
+    /// With `sweepLeftovers`, their helpers are found and killed even when neither app was asked to quit.
+    static func killAndClassify(_ apps: [HeavyApp], wakeExternalVolumes: Bool, sweepLeftovers: Bool) -> QuitClassification {
+        var targets = apps.filter { !isLoose($0) }
         if wakeExternalVolumes {
             var woken: Set<String> = []
             for app in targets {
@@ -242,7 +323,9 @@ private enum AppMemorySnapshot {
             }
         }
         var processes = listProcesses()
-        targets.append(contentsOf: uncoveredFamilies(in: processes, coveredBy: targets))
+        if sweepLeftovers {
+            targets.append(contentsOf: uncoveredFamilies(in: processes, coveredBy: targets))
+        }
         let families = Set(targets.compactMap { stubbornFamily(of: $0.bundlePath) })
         for _ in 0..<5 {
             var signaled = false
@@ -699,35 +782,6 @@ private enum AppMemorySnapshot {
                 return String(cString: bytes)
             }
         }
-    }
-
-    /// `diskutil unmountDisk force` makes a stuck read fail, so a process waiting on it can finally exit.
-    static func forceEject(volumePath: String) -> Bool {
-        guard volumePath.hasPrefix("/Volumes/") else { return false }
-        let info = runDiskutil(["info", "-plist", volumePath])
-        guard info.status == 0,
-              let root = try? PropertyListSerialization.propertyList(from: info.data, format: nil) as? [String: Any] else {
-            return false
-        }
-        let disk = (root["ParentWholeDisk"] as? String) ?? (root["DeviceIdentifier"] as? String)
-        guard let disk, disk.hasPrefix("disk") else { return false }
-        return runDiskutil(["unmountDisk", "force", disk]).status == 0
-    }
-
-    private static func runDiskutil(_ arguments: [String]) -> (status: Int32, data: Data) {
-        let task = Process()
-        task.executableURL = URL(fileURLWithPath: "/usr/sbin/diskutil")
-        task.arguments = arguments
-        let output = Pipe()
-        task.standardOutput = output
-        task.standardError = Pipe()
-        do {
-            try task.run()
-        } catch {
-            return (1, Data())
-        }
-        task.waitUntilExit()
-        return (task.terminationStatus, output.fileHandleForReading.readDataToEndOfFile())
     }
 
     private static func externalVolume(of path: String) -> String? {

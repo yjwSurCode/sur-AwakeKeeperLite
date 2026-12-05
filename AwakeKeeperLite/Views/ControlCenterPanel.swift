@@ -4,6 +4,7 @@ import SwiftUI
 /// The panel shown from the menu bar icon.
 struct ControlCenterPanel: View {
     @State private var inhibitor = SleepInhibitor.shared
+    @State private var lid = LidCloseController.shared
     @State private var preferences = Preferences.shared
     @State private var displaySleep = DisplaySleepAction.shared
     @State private var launchAtLogin = LaunchAtLogin.shared
@@ -11,8 +12,10 @@ struct ControlCenterPanel: View {
     @State private var heavyApps = HeavyAppList.shared
     @State private var selectedHeavyApps: Set<String> = []
     @State private var confirmingForceQuit = false
+    @State private var confirmingQuitAndEject = false
     @State private var isRefreshingHeavyApps = false
     @State private var diskSpace = DiskSpaceMonitor.shared
+    @State private var cpuTemperature = CPUTemperatureMonitor.shared
     @State private var diskCleaner = DiskCleaner.shared
     @State private var driveEjector = ExternalDriveEjector.shared
     @State private var screenshots = ScreenshotHotkey.shared
@@ -84,9 +87,16 @@ struct ControlCenterPanel: View {
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
                 .background(Color.accentColor.opacity(0.15), in: Capsule())
-                .opacity(inhibitor.isActive ? 1 : 0)
-                .accessibilityHidden(!inhibitor.isActive)
+                .opacity(stayAwakeIsOn ? 1 : 0)
+                .accessibilityHidden(!stayAwakeIsOn)
             Spacer(minLength: 6)
+            if let celsius = cpuTemperature.celsius {
+                Text(String(localized: "CPU \(celsius)°"))
+                    .font(.system(size: 9, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(Self.temperatureColor(celsius))
+                    .fixedSize()
+            }
             if let usage = diskSpace.usage {
                 Text(String(localized: "Used \(usage.usedText)/\(usage.totalText)"))
                     .font(.system(size: 9, weight: .medium))
@@ -97,6 +107,18 @@ struct ControlCenterPanel: View {
         }
     }
 
+    private static func temperatureColor(_ celsius: Int) -> Color {
+        switch CPUTemperatureBand(celsius: celsius) {
+        case .normal: Color(nsColor: .systemGreen)
+        case .warm: Color(nsColor: .systemYellow)
+        case .hot: Color(nsColor: .systemRed)
+        }
+    }
+
+    private var stayAwakeIsOn: Bool {
+        inhibitor.isActive || lid.isEnabled
+    }
+
     // MARK: - Stay awake tile
 
     private var stayAwakeTile: some View {
@@ -105,6 +127,8 @@ struct ControlCenterPanel: View {
                 SleepModeRow(mode: mode, isOn: modeBinding(mode))
                 TileDivider()
             }
+            LidCloseSection()
+            TileDivider()
             durationSection
         }
     }
@@ -300,7 +324,7 @@ struct ControlCenterPanel: View {
                         symbolName: "memorychip",
                         title: String(localized: "Free Memory"),
                         subtitle: memoryReclaimer.isRunning
-                            ? String(localized: "Closing other apps…")
+                            ? (memoryReclaimer.progressText ?? String(localized: "Closing other apps…"))
                             : String(localized: "Force quits other apps. Keeps Docker, Grok Build, RustDesk, and macOS features"),
                         isHighlighted: memoryReclaimer.isRunning
                     )
@@ -315,9 +339,17 @@ struct ControlCenterPanel: View {
             if let status = memoryReclaimer.statusMessage {
                 Text(status)
                     .font(.system(size: 10))
-                    .foregroundStyle(memoryReclaimer.didReachTarget ? Color.green : Color.red)
+                    .foregroundStyle(Self.reclaimColor(memoryReclaimer.outcome))
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    private static func reclaimColor(_ outcome: MemoryReclaimer.Outcome?) -> Color {
+        switch outcome {
+        case .smooth: Color.green
+        case .stillBusy: Color(nsColor: .systemOrange)
+        case .stuck, nil: Color.red
         }
     }
 
@@ -365,6 +397,13 @@ struct ControlCenterPanel: View {
                     .controlSize(.small)
                     .disabled(diskCleaner.selectedIDs.isEmpty)
                 }
+            }
+
+            if let note = diskCleaner.skippedNote, diskCleaner.phase == .choosing {
+                Text(note)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             if let status = diskCleaner.statusMessage, diskCleaner.phase == .idle {
@@ -468,7 +507,7 @@ struct ControlCenterPanel: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 8)
-            Text(MemoryByteFormat.string(from: UInt64(max(choice.bytes, 0))))
+            Text(DiskByteFormat.string(from: choice.bytes))
                 .font(.system(size: 11, weight: .medium))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
@@ -495,9 +534,7 @@ struct ControlCenterPanel: View {
                     ControlRowLabel(
                         symbolName: "eject.fill",
                         title: String(localized: "Eject External Drive"),
-                        subtitle: driveEjector.isRunning
-                            ? String(localized: "Ejecting external drives…")
-                            : String(localized: "Ejects connected drives the way Finder does. A drive in use stays mounted"),
+                        subtitle: driveEjector.subtitle,
                         isHighlighted: driveEjector.isRunning
                     )
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -518,6 +555,31 @@ struct ControlCenterPanel: View {
                     )
                     .fixedSize(horizontal: false, vertical: true)
             }
+
+            if !driveEjector.quittableBlockers.isEmpty, !driveEjector.isRunning {
+                Button {
+                    confirmingQuitAndEject = true
+                } label: {
+                    Text(driveEjector.quitButtonTitle)
+                        .font(.system(size: 12, weight: .medium))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .tint(.red)
+            }
+        }
+        .alert(String(localized: "Quit and Eject"), isPresented: $confirmingQuitAndEject) {
+            Button(String(localized: "Quit and Eject"), role: .destructive) {
+                withAnimation(Self.animation) {
+                    driveEjector.quitBlockersAndEject()
+                }
+            }
+            Button(String(localized: "Cancel"), role: .cancel) {}
+        } message: {
+            Text(driveEjector.quitConfirmation)
         }
     }
 
@@ -593,6 +655,10 @@ struct ControlCenterPanel: View {
             .tint(.red)
             .disabled(selectedHeavyApps.isEmpty)
         }
+        // The list refreshes every few seconds; an app that quit on its own must not stay selected.
+        .onChange(of: heavyApps.apps) {
+            pruneHeavyAppSelection()
+        }
     }
 
     private func heavyAppRow(_ app: HeavyApp) -> some View {
@@ -635,6 +701,18 @@ struct ControlCenterPanel: View {
                 )
                 if let error = launchAtLogin.lastError {
                     InlineErrorText(message: error)
+                } else if launchAtLogin.needsApproval {
+                    Button {
+                        launchAtLogin.openLoginItemsSettings()
+                    } label: {
+                        Text("Allow it under Login Items in System Settings")
+                            .font(.system(size: 10))
+                            .foregroundStyle(Color(nsColor: .systemOrange))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
             }
 
@@ -672,5 +750,152 @@ struct ControlCenterPanel: View {
                 .toggleStyle(.switch)
                 .controlSize(.mini)
         }
+    }
+}
+
+/// Closed-lid row: the switch asks before changing `SleepDisabled`, then shows the heat warning.
+private struct LidCloseSection: View {
+    @State private var lid = LidCloseController.shared
+    @State private var pendingConfirm = false
+
+    private static let animation = Animation.spring(response: 0.3, dampingFraction: 1)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: TileMetrics.iconSpacing) {
+                ControlRowLabel(
+                    symbolName: "laptopcomputer",
+                    title: String(localized: "Keep Running with Lid Closed"),
+                    subtitle: String(localized: "Tasks keep running after the lid closes"),
+                    isHighlighted: lid.isEnabled
+                )
+                Spacer(minLength: 8)
+                Toggle(String(localized: "Keep Running with Lid Closed"), isOn: lidBinding)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .disabled(lid.isBusy)
+            }
+
+            if lid.isBusy {
+                Text("Asking for administrator approval…")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                    .padding(.leading, TileMetrics.textIndent)
+            } else if pendingConfirm && !lid.isEnabled {
+                confirm
+            } else {
+                warning
+            }
+
+            if let error = lid.lastError {
+                InlineErrorText(message: error)
+                    .padding(.leading, TileMetrics.textIndent)
+            }
+
+            passwordless
+        }
+        .tileRowPadding()
+        .onChange(of: lid.isEnabled) { _, isOn in
+            if isOn { pendingConfirm = false }
+        }
+    }
+
+    private var lidBinding: Binding<Bool> {
+        Binding(
+            get: { lid.isEnabled || pendingConfirm },
+            set: { enabled in
+                withAnimation(Self.animation) {
+                    lid.dismissError()
+                    if enabled {
+                        if !lid.isEnabled { pendingConfirm = true }
+                    } else {
+                        pendingConfirm = false
+                        if lid.isEnabled {
+                            Task { await lid.setEnabled(false) }
+                        }
+                    }
+                }
+            }
+        )
+    }
+
+    private var warning: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 9))
+                .foregroundStyle(Color(nsColor: .systemOrange))
+            Text("Heat and battery risk. Keep it plugged in.")
+                .font(.system(size: 10))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.leading, TileMetrics.textIndent)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var confirm: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("With the lid closed, the Mac will not sleep and tasks keep running. Cooling is limited, so keep it plugged in. Turning this off or quitting restores sleep. The duration timer does not.")
+                .font(.system(size: 10))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                Spacer(minLength: 0)
+                Button(String(localized: "Cancel")) {
+                    withAnimation(Self.animation) { pendingConfirm = false }
+                }
+                .controlSize(.small)
+                Button(String(localized: "Turn On")) {
+                    Task {
+                        let turnedOn = await lid.setEnabled(true)
+                        if !turnedOn {
+                            withAnimation(Self.animation) { pendingConfirm = false }
+                        }
+                    }
+                }
+                .controlSize(.small)
+                .buttonStyle(.borderedProminent)
+                .disabled(lid.isBusy)
+            }
+        }
+        .padding(.leading, TileMetrics.textIndent)
+    }
+
+    private var passwordless: some View {
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text("No Password Next Time")
+                    .font(.system(size: 12, weight: .medium))
+                Group {
+                    if lid.passwordlessEnabled {
+                        Text("Approved once. This switch needs no password.")
+                    } else {
+                        Text("Approve once, then this switch needs no password.")
+                    }
+                }
+                .font(.system(size: 10))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            Toggle(String(localized: "No Password Next Time"), isOn: passwordlessBinding)
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+                .disabled(lid.isBusy)
+        }
+        .padding(.leading, TileMetrics.textIndent)
+        .padding(.top, 2)
+    }
+
+    private var passwordlessBinding: Binding<Bool> {
+        Binding(
+            get: { lid.passwordlessEnabled },
+            set: { enabled in
+                guard enabled != lid.passwordlessEnabled else { return }
+                Task { await lid.setPasswordless(enabled) }
+            }
+        )
     }
 }

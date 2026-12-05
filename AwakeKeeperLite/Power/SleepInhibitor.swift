@@ -35,8 +35,9 @@ final class SleepInhibitor {
         activeModes.contains(mode)
     }
 
-    /// Turns one mode on or off. Every change restarts the countdown from now.
-    func set(_ mode: SleepBlockMode, enabled: Bool) {
+    /// Turns one mode on or off. A change the user makes restarts the countdown from now; the app's own
+    /// changes, such as Sleep Displays Now swapping modes, pass `restartingCountdown: false` and keep the deadline.
+    func set(_ mode: SleepBlockMode, enabled: Bool, restartingCountdown: Bool = true) {
         guard let manager = managers[mode] else { return }
 
         if enabled {
@@ -50,7 +51,9 @@ final class SleepInhibitor {
             manager.release()
             activeModes.remove(mode)
         }
-        scheduleExpiry()
+        if restartingCountdown || expiresAt == nil || !isActive {
+            scheduleExpiry()
+        }
     }
 
     func disableAll() {

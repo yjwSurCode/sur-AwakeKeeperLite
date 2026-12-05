@@ -3,6 +3,9 @@ import ApplicationServices
 import Carbon
 import CoreGraphics
 import Observation
+import os
+
+private let screenshotLog = AppInfo.logger("Screenshot")
 
 /// Command-F1 starts a screenshot from any app. The picture is saved on the Desktop.
 /// The key printed F1 is brightness-down unless function keys are standard, so that media key is watched too.
@@ -12,14 +15,14 @@ final class ScreenshotHotkey {
     static let shared = ScreenshotHotkey()
 
     private(set) var lastError: String?
-    private var hotKey: EventHotKeyRef?
-    private var handler: EventHandlerRef?
-    private var eventTap: CFMachPort?
-    private var eventTapSource: CFRunLoopSource?
-    private var globalMonitor: Any?
-    private var localMonitor: Any?
-    private var captureProcess: Process?
-    private var lastTrigger: ContinuousClock.Instant?
+    @ObservationIgnored private var hotKey: EventHotKeyRef?
+    @ObservationIgnored private var handler: EventHandlerRef?
+    @ObservationIgnored private var eventTap: CFMachPort?
+    @ObservationIgnored private var eventTapSource: CFRunLoopSource?
+    @ObservationIgnored private var globalMonitor: Any?
+    @ObservationIgnored private var localMonitor: Any?
+    @ObservationIgnored private var captureProcess: Process?
+    @ObservationIgnored private var lastTrigger: ContinuousClock.Instant?
 
     nonisolated(unsafe) static var tapPort: CFMachPort?
 
@@ -28,10 +31,40 @@ final class ScreenshotHotkey {
         installMonitors()
         installEventTap()
         let trusted = AXIsProcessTrusted()
-        log("install trusted=\(trusted) tap=\(eventTap != nil) carbon=\(hotKey != nil)")
+        screenshotLog.info("install trusted=\(trusted) tap=\(self.eventTap != nil) carbon=\(self.hotKey != nil)")
         if !trusted {
             promptForKeyboardControl()
         }
+    }
+
+    /// Picks up a permission granted in System Settings while the app was running, so the warning goes away
+    /// and the brightness key gets swallowed without a relaunch.
+    func recheckPermission() {
+        guard AXIsProcessTrusted() else { return }
+        // No tap yet means the app started without permission; monitors added back then may never be fed.
+        if eventTap == nil {
+            removeMonitors()
+            installMonitors()
+            installEventTap()
+        }
+        if lastError == Self.keyboardControlMessage {
+            lastError = nil
+        }
+    }
+
+    private func removeMonitors() {
+        if let globalMonitor {
+            NSEvent.removeMonitor(globalMonitor)
+        }
+        if let localMonitor {
+            NSEvent.removeMonitor(localMonitor)
+        }
+        globalMonitor = nil
+        localMonitor = nil
+    }
+
+    private static var keyboardControlMessage: String {
+        String(localized: "Allow AwakeKeeper Lite to control this Mac so Command-F1 can take a screenshot")
     }
 
     func capture() {
@@ -40,7 +73,7 @@ final class ScreenshotHotkey {
         if let captureProcess, captureProcess.isRunning { return }
         lastTrigger = now
         lastError = nil
-        log("capture")
+        screenshotLog.info("capture")
         StatusBarController.shared.closePanel()
         startCapture()
     }
@@ -76,16 +109,21 @@ final class ScreenshotHotkey {
 
     /// Hears the brightness key. A global event tap often never receives it without Input Monitoring,
     /// while this monitor is delivered once Accessibility is allowed.
+    /// Ordinary key presses are only watched when the Carbon hot key could not be registered: a global key-down
+    /// monitor wakes the app on every keystroke in every app.
     private func installMonitors() {
         guard globalMonitor == nil else { return }
-        globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.systemDefined, .keyDown]) { event in
-            Task { @MainActor in
+        let mask: NSEvent.EventTypeMask = hotKey == nil ? [.systemDefined, .keyDown] : [.systemDefined]
+        globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: mask) { event in
+            guard commandHeld(event) else { return }
+            MainActor.assumeIsolated {
                 guard screenshotEventMatches(event) else { return }
                 ScreenshotHotkey.shared.capture()
             }
         }
-        localMonitor = NSEvent.addLocalMonitorForEvents(matching: [.systemDefined, .keyDown]) { event in
-            Task { @MainActor in
+        localMonitor = NSEvent.addLocalMonitorForEvents(matching: mask) { event in
+            guard commandHeld(event) else { return event }
+            MainActor.assumeIsolated {
                 guard screenshotEventMatches(event) else { return }
                 ScreenshotHotkey.shared.capture()
             }
@@ -95,7 +133,7 @@ final class ScreenshotHotkey {
 
     /// Swallows the brightness key when the tap is allowed, so the screen does not dim as well.
     private func installEventTap() {
-        guard eventTap == nil else { return }
+        guard eventTap == nil, AXIsProcessTrusted() else { return }
         let keyDown = CGEventMask(1 << CGEventType.keyDown.rawValue)
         let systemDefined = CGEventMask(1 << 14)
         guard let tap = CGEvent.tapCreate(
@@ -117,16 +155,24 @@ final class ScreenshotHotkey {
     private func promptForKeyboardControl() {
         let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(options)
-        lastError = String(localized: "Allow AwakeKeeper Lite to control this Mac so Command-F1 can take a screenshot")
+        lastError = Self.keyboardControlMessage
     }
+
+    /// Local time, the way macOS names its own screenshots. A UTC stamp reads eight hours off in China.
+    private static let fileStamp: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd HH.mm.ss"
+        return formatter
+    }()
 
     private func startCapture() {
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
         let desktop = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop")
-        let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
-        let destination = desktop.appendingPathComponent("Screenshot \(stamp).png").path
+        let stamp = Self.fileStamp.string(from: Date())
+        let destination = desktop.appendingPathComponent(String(localized: "Screenshot \(stamp).png")).path
         task.arguments = ["-i", "-d", destination]
         let started = ContinuousClock.now
         task.terminationHandler = { process in
@@ -144,16 +190,16 @@ final class ScreenshotHotkey {
         do {
             try task.run()
             captureProcess = task
-            log("screencapture pid=\(task.processIdentifier)")
+            screenshotLog.info("screencapture pid=\(task.processIdentifier)")
         } catch {
-            log("screencapture launch failed")
+            screenshotLog.error("screencapture launch failed")
             openSystemScreenshot()
         }
     }
 
     private func captureEnded(failedImmediately: Bool, status: Int32, file: URL) {
         captureProcess = nil
-        log("screencapture exit=\(status) fast=\(failedImmediately)")
+        screenshotLog.info("screencapture exit=\(status) fast=\(failedImmediately)")
         let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
         if status == 0, size > 0 {
             ShotPresenter.shared.present(file: file)
@@ -169,7 +215,7 @@ final class ScreenshotHotkey {
     private func openSystemScreenshot() {
         let url = URL(fileURLWithPath: "/System/Applications/Utilities/Screenshot.app")
         if NSWorkspace.shared.open(url) {
-            log("opened Screenshot.app")
+            screenshotLog.info("opened Screenshot.app")
             return
         }
         if let settings = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
@@ -177,21 +223,10 @@ final class ScreenshotHotkey {
         }
         StatusBarController.shared.openPanel()
     }
+}
 
-
-    fileprivate func log(_ message: String) {
-        let line = "\(ISO8601DateFormatter().string(from: Date())) \(message)\n"
-        let url = URL(fileURLWithPath: "/tmp/awk-screenshot.log")
-        guard let data = line.data(using: .utf8) else { return }
-        if FileManager.default.fileExists(atPath: url.path),
-           let handle = try? FileHandle(forWritingTo: url) {
-            handle.seekToEndOfFile()
-            handle.write(data)
-            try? handle.close()
-        } else {
-            try? data.write(to: url)
-        }
-    }
+private func commandHeld(_ event: NSEvent) -> Bool {
+    event.modifierFlags.contains(.command) || CGEventSource.flagsState(.hidSystemState).contains(.maskCommand)
 }
 
 private func screenshotHotKeyPressed(
@@ -234,31 +269,13 @@ private func screenshotEventMatches(_ event: NSEvent) -> Bool {
     let control = held.contains(.maskControl) || event.modifierFlags.contains(.control)
     guard command, !shift, !option, !control else { return false }
     if event.type == .keyDown {
-        if event.keyCode >= 96 {
-            screenshotNote("key \(event.keyCode)")
-        }
         return event.keyCode == UInt16(kVK_F1)
     }
-    guard event.type == .systemDefined else { return false }
+    guard event.type == .systemDefined, event.subtype.rawValue == 8 else { return false }
     let data = event.data1
     let keyCode = (data & 0xFFFF0000) >> 16
     let keyState = (data & 0xFF00) >> 8
     let isRepeat = (data & 0x1) != 0
-    screenshotNote("sys subtype=\(event.subtype.rawValue) key=\(keyCode) state=\(keyState)")
-    guard event.subtype.rawValue == 8 else { return false }
     // The key printed F1 is NX_KEYTYPE_BRIGHTNESS_DOWN.
     return keyCode == 3 && keyState == 0x0A && !isRepeat
-}
-
-private func screenshotNote(_ message: String) {
-    let line = "\(ISO8601DateFormatter().string(from: Date())) \(message)\n"
-    let url = URL(fileURLWithPath: "/tmp/awk-screenshot.log")
-    guard let data = line.data(using: .utf8) else { return }
-    if let handle = try? FileHandle(forWritingTo: url) {
-        handle.seekToEndOfFile()
-        handle.write(data)
-        try? handle.close()
-    } else {
-        try? data.write(to: url)
-    }
 }

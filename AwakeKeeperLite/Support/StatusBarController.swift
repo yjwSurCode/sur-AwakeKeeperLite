@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Owns the menu bar item: coffee cup, colored memory %, and the control panel popover.
+/// Owns the menu bar item: coffee cup, colored memory %, CPU temperature, and the control panel popover.
 @MainActor
 final class StatusBarController: NSObject {
     static let shared = StatusBarController()
@@ -43,6 +43,9 @@ final class StatusBarController: NSObject {
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         HeavyAppList.shared.startPolling()
         DiskSpaceMonitor.shared.startPolling()
+        ExternalDriveEjector.shared.startWatching()
+        LaunchAtLogin.shared.refresh()
+        ScreenshotHotkey.shared.recheckPermission()
         // The opening click is still in progress; watching mouse-down now would close it immediately.
         DispatchQueue.main.async { [weak self] in
             self?.installEventMonitor()
@@ -54,6 +57,7 @@ final class StatusBarController: NSObject {
         removeEventMonitor()
         HeavyAppList.shared.stopPolling()
         DiskSpaceMonitor.shared.stopPolling()
+        ExternalDriveEjector.shared.stopWatching()
     }
 
     @objc private func togglePanel(_ sender: Any?) {
@@ -90,7 +94,9 @@ final class StatusBarController: NSObject {
     private func observeChanges() {
         withObservationTracking {
             _ = SleepInhibitor.shared.isActive
+            _ = LidCloseController.shared.isEnabled
             _ = MemoryMonitor.shared.usagePercent
+            _ = CPUTemperatureMonitor.shared.celsius
         } onChange: { [weak self] in
             Task { @MainActor in
                 self?.refreshButton()
@@ -102,32 +108,60 @@ final class StatusBarController: NSObject {
     private func refreshButton() {
         guard let button = statusItem?.button else { return }
 
-        let isActive = SleepInhibitor.shared.isActive
+        let isActive = SleepInhibitor.shared.isActive || LidCloseController.shared.isEnabled
         let percent = MemoryMonitor.shared.usagePercent
-        let color = Self.color(for: percent)
+        let celsius = CPUTemperatureMonitor.shared.celsius
 
         let image = MenuBarIcon.image(isActive: isActive)
         image.size = NSSize(width: 16, height: 16)
         button.image = image
 
-        let text = "\(percent)%"
-        button.attributedTitle = NSAttributedString(
-            string: text,
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+        let title = NSMutableAttributedString(
+            string: "\(percent)%",
             attributes: [
-                .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium),
-                .foregroundColor: color,
+                .font: font,
+                .foregroundColor: Self.memoryColor(for: percent),
                 .baselineOffset: -0.5,
             ]
         )
-        let memoryLabel = String(localized: "Memory \(percent) percent")
-        button.toolTip = memoryLabel
-        button.setAccessibilityValue(memoryLabel)
+        if let celsius {
+            title.append(NSAttributedString(
+                string: " \(celsius)°",
+                attributes: [
+                    .font: font,
+                    .foregroundColor: Self.temperatureColor(for: celsius),
+                    .baselineOffset: -0.5,
+                ]
+            ))
+        }
+        button.attributedTitle = title
+
+        let label = Self.statusLabel(memoryPercent: percent, celsius: celsius)
+        button.toolTip = label
+        button.setAccessibilityValue(label)
+    }
+
+    private static func statusLabel(memoryPercent: Int, celsius: Int?) -> String {
+        if let celsius {
+            return String(localized: "Memory \(memoryPercent) percent, CPU \(celsius) degrees")
+        }
+        return String(localized: "Memory \(memoryPercent) percent")
     }
 
     /// Under 60% green, 60–79% yellow, 80% and above red.
-    private static func color(for percent: Int) -> NSColor {
+    private static func memoryColor(for percent: Int) -> NSColor {
         if percent < 60 { return .systemGreen }
         if percent < 80 { return .systemYellow }
         return .systemRed
+    }
+
+    /// Under 75° green, 75–89° yellow, 90° and above red.
+    private static func temperatureColor(for celsius: Int) -> NSColor {
+        switch CPUTemperatureBand(celsius: celsius) {
+        case .normal: .systemGreen
+        case .warm: .systemYellow
+        case .hot: .systemRed
+        }
     }
 }

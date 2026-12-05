@@ -14,6 +14,13 @@ struct DiskUsage: Equatable, Sendable {
     }
 }
 
+/// Disk amounts in decimal units, the way Finder counts them, so cleanup sizes add up with the header.
+enum DiskByteFormat {
+    static func string(from bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: max(bytes, 0), countStyle: .file)
+    }
+}
+
 /// The startup disk: used space over total capacity.
 @MainActor
 @Observable

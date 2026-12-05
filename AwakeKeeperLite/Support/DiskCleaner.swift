@@ -4,10 +4,13 @@ import Observation
 
 /// Finds caches, logs, iPhone debug symbols, unused Docker images, and Docker build cache.
 /// Nothing is deleted until the user checks the items and taps Clean.
+/// A folder a running app has open is skipped: deleting it frees nothing until the app quits, and can break the app.
 @MainActor
 @Observable
 final class DiskCleaner {
     static let shared = DiskCleaner()
+
+    private static let selectionKey = "diskCleanerSelection"
 
     enum Phase: Equatable {
         case idle
@@ -32,6 +35,8 @@ final class DiskCleaner {
     private(set) var selectedIDs: Set<String> = []
     private(set) var statusMessage: String?
     private(set) var didFreeSpace = false
+    /// Explains which folders were left out because apps are using them. Shown under the checklist.
+    private(set) var skippedNote: String?
 
     private var plans: [String: FoundGroup] = [:]
     private var activity: DiskCleanActivity?
@@ -60,7 +65,7 @@ final class DiskCleaner {
             guard estimatedBytes >= 1_000_000 else {
                 return String(localized: "Analyzing disk…")
             }
-            let amount = MemoryByteFormat.string(from: UInt64(estimatedBytes))
+            let amount = DiskByteFormat.string(from: estimatedBytes)
             return String(localized: "Analyzing… \(amount) found")
         case .choosing:
             return String(localized: "Select what to remove")
@@ -73,14 +78,14 @@ final class DiskCleaner {
 
     var cleanButtonTitle: String {
         guard selectedBytes > 0 else { return String(localized: "Clean Selected") }
-        let amount = MemoryByteFormat.string(from: UInt64(selectedBytes))
+        let amount = DiskByteFormat.string(from: selectedBytes)
         return String(localized: "Clean \(amount)")
     }
 
     var progressAmounts: String? {
         guard phase == .cleaning, estimatedBytes > 0, processedBytes > 0 else { return nil }
-        let done = MemoryByteFormat.string(from: UInt64(min(max(processedBytes, 0), estimatedBytes)))
-        let total = MemoryByteFormat.string(from: UInt64(estimatedBytes))
+        let done = DiskByteFormat.string(from: min(max(processedBytes, 0), estimatedBytes))
+        let total = DiskByteFormat.string(from: estimatedBytes)
         return String(localized: "Cleaned \(done) of \(total)")
     }
 
@@ -102,6 +107,7 @@ final class DiskCleaner {
         activity = nil
         statusMessage = nil
         didFreeSpace = false
+        skippedNote = nil
         choices = []
         generation += 1
         let generation = generation
@@ -114,9 +120,9 @@ final class DiskCleaner {
         }
 
         diskCleanerQueue.async {
-            let groups = analyzeDisk(relay: relay)
+            let analysis = analyzeDisk(relay: relay)
             Task { @MainActor in
-                DiskCleaner.shared.show(groups, kept: kept, generation: generation)
+                DiskCleaner.shared.show(analysis, kept: kept, generation: generation)
             }
         }
     }
@@ -135,6 +141,7 @@ final class DiskCleaner {
         let chosen = selectedIDs.compactMap { plans[$0] }
         let total = chosen.reduce(Int64(0)) { $0 + $1.bytes }
         guard total > 0 else { return }
+        UserDefaults.standard.set(Array(selectedIDs).sorted(), forKey: Self.selectionKey)
 
         isRunning = true
         phase = .cleaning
@@ -143,6 +150,7 @@ final class DiskCleaner {
         activity = nil
         statusMessage = nil
         didFreeSpace = false
+        skippedNote = nil
         generation += 1
         let generation = generation
 
@@ -155,7 +163,7 @@ final class DiskCleaner {
         diskCleanerQueue.async {
             let freed = cleanGroups(chosen, relay: relay)
             Task { @MainActor in
-                DiskCleaner.shared.finish(freed: freed, generation: generation)
+                DiskCleaner.shared.finish(freed: freed, selected: total, generation: generation)
             }
         }
     }
@@ -175,17 +183,20 @@ final class DiskCleaner {
         }
     }
 
-    private func show(_ groups: [FoundGroup], kept: Set<String>, generation: Int) {
+    private func show(_ analysis: DiskAnalysis, kept: Set<String>, generation: Int) {
         guard generation == self.generation, phase == .analyzing else { return }
+        let groups = analysis.groups
         plans = Dictionary(uniqueKeysWithValues: groups.map { ($0.kind.rawValue, $0) })
         choices = groups.map { group in
             Choice(id: group.kind.rawValue, title: group.kind.title, detail: group.kind.detail, bytes: group.bytes)
         }
-        selectedIDs = Set(choices.map(\.id)).intersection(kept)
+        let remembered = Set(UserDefaults.standard.stringArray(forKey: Self.selectionKey) ?? [])
+        selectedIDs = Set(choices.map(\.id)).intersection(kept.union(remembered))
         estimatedBytes = groups.reduce(Int64(0)) { $0 + $1.bytes }
         processedBytes = 0
         activity = nil
         isRunning = false
+        skippedNote = Self.skippedNote(analysis.skipped)
         if choices.isEmpty {
             phase = .idle
             statusMessage = String(localized: "Nothing to remove")
@@ -196,13 +207,18 @@ final class DiskCleaner {
         }
     }
 
-    private func finish(freed: Int64, generation: Int) {
+    private func finish(freed: Int64, selected: Int64, generation: Int) {
         guard generation == self.generation else { return }
         DiskSpaceMonitor.shared.refresh()
-        let amount = MemoryByteFormat.string(from: UInt64(max(freed, 0)))
-        statusMessage = freed > 0
-            ? String(localized: "Freed \(amount)")
-            : String(localized: "Nothing to remove")
+        let amount = DiskByteFormat.string(from: max(freed, 0))
+        if freed <= 0 {
+            statusMessage = String(localized: "Nothing could be removed. The selected items are protected or in use")
+        } else if Double(freed) < Double(selected) * 0.9 {
+            let chosen = DiskByteFormat.string(from: selected)
+            statusMessage = String(localized: "Freed \(amount) of the \(chosen) selected. The rest is protected or in use")
+        } else {
+            statusMessage = String(localized: "Freed \(amount)")
+        }
         didFreeSpace = freed > 0
         choices = []
         selectedIDs = []
@@ -210,6 +226,22 @@ final class DiskCleaner {
         phase = .idle
         activity = nil
         isRunning = false
+    }
+
+    private static func skippedNote(_ skipped: SkippedFolders) -> String? {
+        guard skipped.bytes > 0 else { return nil }
+        let amount = DiskByteFormat.string(from: skipped.bytes)
+        var names = skipped.apps
+        if skipped.byMacOS {
+            names.append(String(localized: "macOS services"))
+        }
+        guard !names.isEmpty else {
+            return String(localized: "Skipped \(amount) that open apps are using")
+        }
+        let shown = names.count > 3
+            ? String(localized: "\(names.prefix(3).formatted(.list(type: .and))) and others")
+            : names.formatted(.list(type: .and))
+        return String(localized: "Skipped \(amount) in use by \(shown). Quit the app, then clean again to remove it")
     }
 }
 
@@ -258,12 +290,37 @@ private struct MeasuredItem: Sendable {
     var url: URL
     var name: String
     var bytes: Int64
+    /// Matches `OpenFiles.openChildren(of:)`, so the item can be checked again right before it is deleted.
+    var key: String
 }
 
 private struct FoundGroup: Sendable {
     var kind: CleanKind
     var bytes: Int64
     var items: [MeasuredItem]
+}
+
+/// A top-level folder or file a running process holds open.
+private struct BusyItem: Sendable {
+    var bytes: Int64
+    var pids: Set<Int32>
+}
+
+private struct MeasuredRoot: Sendable {
+    var items: [MeasuredItem]
+    var busy: [BusyItem]
+}
+
+/// What the checklist left out because apps are using it.
+private struct SkippedFolders: Sendable {
+    var bytes: Int64
+    var apps: [String]
+    var byMacOS: Bool
+}
+
+private struct DiskAnalysis: Sendable {
+    var groups: [FoundGroup]
+    var skipped: SkippedFolders
 }
 
 private struct DockerSizes: Sendable {
@@ -273,13 +330,27 @@ private struct DockerSizes: Sendable {
 
 private let minimumCleanBytes = Int64(1_000_000)
 
-private func analyzeDisk(relay: ProgressRelay) -> [FoundGroup] {
-    let home = FileManager.default.homeDirectoryForCurrentUser
-    let roots: [(CleanKind, URL)] = [
+/// Homebrew and pnpm keep their downloads in Caches. Clearing them means downloading every package again, so they stay.
+private let keptCacheNames: Set<String> = ["Homebrew", "pnpm"]
+
+/// The folders the checklist measures.
+private func cleanupRoots() -> [(CleanKind, URL)] {
+    var home = FileManager.default.homeDirectoryForCurrentUser
+    #if DEBUG
+    if let scratch = ProcessInfo.processInfo.environment["AWAKEKEEPER_CLEAN_HOME"] {
+        home = URL(fileURLWithPath: scratch, isDirectory: true)
+    }
+    #endif
+    return [
         (.caches, home.appendingPathComponent("Library/Caches", isDirectory: true)),
         (.logs, home.appendingPathComponent("Library/Logs", isDirectory: true)),
         (.deviceSupport, home.appendingPathComponent("Library/Developer/Xcode/iOS DeviceSupport", isDirectory: true)),
     ]
+}
+
+private func analyzeDisk(relay: ProgressRelay) -> DiskAnalysis {
+    let roots = cleanupRoots()
+    let inUse = OpenFiles.openChildren(of: roots.map(\.1))
 
     let totals = ByteCounter()
     let grouped = GroupedItems()
@@ -289,13 +360,20 @@ private func analyzeDisk(relay: ProgressRelay) -> [FoundGroup] {
     for (kind, url) in roots {
         group.enter()
         DispatchQueue.global(qos: .utility).async {
-            grouped.set(kind, measureRoot(url, totals: totals, relay: relay))
+            let kept = kind == .caches ? keptCacheNames : []
+            grouped.set(kind, measureRoot(url, kept: kept, inUse: inUse, totals: totals, relay: relay))
             group.leave()
         }
     }
     group.enter()
     DispatchQueue.global(qos: .utility).async {
+        #if DEBUG
+        let sizes = ProcessInfo.processInfo.environment["AWAKEKEEPER_CLEAN_HOME"] == nil
+            ? dockerReclaimableSizes()
+            : DockerSizes(images: 0, buildCache: 0)
+        #else
         let sizes = dockerReclaimableSizes()
+        #endif
         dockerBox.set(sizes)
         let extra = sizes.images + sizes.buildCache
         if extra > 0 {
@@ -306,11 +384,13 @@ private func analyzeDisk(relay: ProgressRelay) -> [FoundGroup] {
     group.wait()
 
     var found: [FoundGroup] = []
+    var busy: [BusyItem] = []
     for (kind, _) in roots {
-        let items = grouped.items(kind)
-        let bytes = items.reduce(Int64(0)) { $0 + $1.bytes }
+        let measured = grouped.root(kind)
+        busy.append(contentsOf: measured.busy.filter { $0.bytes >= minimumCleanBytes })
+        let bytes = measured.items.reduce(Int64(0)) { $0 + $1.bytes }
         guard bytes >= minimumCleanBytes else { continue }
-        found.append(FoundGroup(kind: kind, bytes: bytes, items: items))
+        found.append(FoundGroup(kind: kind, bytes: bytes, items: measured.items))
     }
     let docker = dockerBox.value()
     if docker.images >= minimumCleanBytes {
@@ -319,25 +399,45 @@ private func analyzeDisk(relay: ProgressRelay) -> [FoundGroup] {
     if docker.buildCache >= minimumCleanBytes {
         found.append(FoundGroup(kind: .dockerBuildCache, bytes: docker.buildCache, items: []))
     }
-    return found.sorted { $0.bytes > $1.bytes }
+    return DiskAnalysis(groups: found.sorted { $0.bytes > $1.bytes }, skipped: describe(busy))
+}
+
+/// Names the apps behind the skipped folders. Daemons and the apps inside /System are reported together as macOS.
+private func describe(_ busy: [BusyItem]) -> SkippedFolders {
+    let bytes = busy.reduce(Int64(0)) { $0 + $1.bytes }
+    guard bytes > 0 else { return SkippedFolders(bytes: 0, apps: [], byMacOS: false) }
+    let pids = busy.reduce(into: Set<Int32>()) { $0.formUnion($1.pids) }
+    var apps: [String] = []
+    var byMacOS = false
+    for owner in HeavyAppList.owners(of: pids) {
+        if HeavyAppList.isLooseProcess(owner) || owner.bundlePath.hasPrefix("/System/") {
+            byMacOS = true
+        } else if !apps.contains(owner.name) {
+            apps.append(owner.name)
+        }
+    }
+    return SkippedFolders(bytes: bytes, apps: apps, byMacOS: byMacOS)
 }
 
 private func cleanGroups(_ groups: [FoundGroup], relay: ProgressRelay) -> Int64 {
     let total = groups.reduce(Int64(0)) { $0 + $1.bytes }
     guard total > 0 else { return 0 }
 
+    // Minutes can pass between analysis and Clean; an app opened since then keeps its folder.
+    let inUse = OpenFiles.openChildren(of: cleanupRoots().map(\.1))
     var freed = Int64(0)
     var processed = Int64(0)
     for group in groups.sorted(by: { $0.bytes > $1.bytes }) {
         switch group.kind {
         case .caches, .logs, .deviceSupport:
             for item in group.items.sorted(by: { $0.bytes > $1.bytes }) {
+                defer { processed += item.bytes }
+                guard inUse[item.key] == nil else { continue }
                 relay.commit(.cleaning(processed: processed, total: total, activity: .group(group.kind)))
-                let deleted = remove(item) { partial in
-                    relay.send(.cleaning(processed: processed + partial, total: total, activity: .group(group.kind)))
+                let base = processed
+                freed += remove(item) { partial in
+                    relay.send(.cleaning(processed: base + partial, total: total, activity: .group(group.kind)))
                 }
-                if deleted { freed += item.bytes }
-                processed += item.bytes
             }
         case .dockerImages:
             relay.commit(.cleaning(processed: processed, total: total, activity: .group(.dockerImages)))
@@ -367,28 +467,43 @@ private func cleanGroups(_ groups: [FoundGroup], relay: ProgressRelay) -> Int64 
 }
 
 /// Sizes one cleanup root. A single slow directory cannot hold the others: `du` is cut off, then only the unfinished children are measured on their own.
-private func measureRoot(_ root: URL, totals: ByteCounter, relay: ProgressRelay) -> [MeasuredItem] {
+/// Children a process holds open are measured too, but come back as `busy` and never reach the checklist.
+private func measureRoot(
+    _ root: URL,
+    kept: Set<String>,
+    inUse: [String: Set<Int32>],
+    totals: ByteCounter,
+    relay: ProgressRelay
+) -> MeasuredRoot {
+    let empty = MeasuredRoot(items: [], busy: [])
     let manager = FileManager.default
     var isDirectory = ObjCBool(false)
-    guard manager.fileExists(atPath: root.path, isDirectory: &isDirectory), isDirectory.boolValue else { return [] }
+    guard manager.fileExists(atPath: root.path, isDirectory: &isDirectory), isDirectory.boolValue else { return empty }
 
     let rootVolume = try? root.resourceValues(forKeys: [.volumeURLKey]).volume?.standardizedFileURL
     guard let children = try? manager.contentsOfDirectory(
         at: root,
         includingPropertiesForKeys: [.volumeURLKey],
         options: []
-    ) else { return [] }
+    ) else { return empty }
 
-    let deletable = children.filter { isDeletableChild($0, rootVolume: rootVolume) }
-    guard !deletable.isEmpty else { return [] }
-    let byName = Dictionary(uniqueKeysWithValues: deletable.map { ($0.lastPathComponent, $0) })
+    let candidates = children.filter { child in
+        !kept.contains(child.lastPathComponent) && isDeletableChild(child, rootVolume: rootVolume)
+    }
+    guard !candidates.isEmpty else { return empty }
+    let holders = Dictionary(uniqueKeysWithValues: candidates.compactMap { url -> (String, Set<Int32>)? in
+        let name = url.lastPathComponent
+        return inUse[OpenFiles.childKey(root: root, name: name)].map { (name, $0) }
+    })
+    let deletable = candidates.filter { holders[$0.lastPathComponent] == nil }
+    let byName = Set(candidates.map(\.lastPathComponent))
     let sizes = SizeTable()
     let splitter = LineSplitter { line in
         guard let parsed = parseDuLine(line) else { return }
         let name = URL(fileURLWithPath: parsed.path).lastPathComponent
-        guard byName[name] != nil else { return }
+        guard byName.contains(name) else { return }
         let bytes = parsed.kb * 1024
-        guard sizes.insert(name, bytes: bytes) else { return }
+        guard sizes.insert(name, bytes: bytes), holders[name] == nil else { return }
         relay.send(.estimate(found: totals.add(bytes)))
     }
 
@@ -406,16 +521,21 @@ private func measureRoot(_ root: URL, totals: ByteCounter, relay: ProgressRelay)
     }
 
     let known = sizes.snapshot()
-    return deletable.compactMap { url in
+    let items = deletable.compactMap { url -> MeasuredItem? in
         let name = url.lastPathComponent
+        let key = OpenFiles.childKey(root: root, name: name)
         if let bytes = known[name] {
-            return MeasuredItem(url: url, name: name, bytes: bytes)
+            return MeasuredItem(url: url, name: name, bytes: bytes, key: key)
         }
         // A finished scan skips protected directories. Symlinks and loose files are still removed.
         guard !result.timedOut, let bytes = looseItemBytes(url) else { return nil }
         relay.send(.estimate(found: totals.add(bytes)))
-        return MeasuredItem(url: url, name: name, bytes: bytes)
+        return MeasuredItem(url: url, name: name, bytes: bytes, key: key)
     }
+    let busy = holders.map { name, pids in
+        BusyItem(bytes: known[name] ?? 0, pids: pids)
+    }
+    return MeasuredRoot(items: items, busy: busy)
 }
 
 /// Size of a symlink or file `du` did not report. `lstat` does not follow the link, so a link onto a stuck volume cannot hang the estimate. Directories `du` skipped are protected and left untouched.
@@ -469,33 +589,34 @@ private func isDeletableChild(_ url: URL, rootVolume: URL?) -> Bool {
     return true
 }
 
-private func remove(_ item: MeasuredItem, onAdvance: (Int64) -> Void) -> Bool {
-    let completion = Completion()
-    DispatchQueue.global(qos: .utility).async {
-        completion.finish(deleted: deleteOne(item.url))
-    }
-    let started = Date()
-    while !completion.poll(for: 0.2) {
-        let elapsed = Date().timeIntervalSince(started)
-        // A delete stuck on a wedged file must not hold the rest of the cleanup.
-        if elapsed >= 180 {
-            onAdvance(item.bytes)
-            return false
+/// Deletes everything it can and returns the bytes that are really gone.
+/// `FileManager.removeItem` gives up on the whole folder when one file inside is protected; `rm` removes the rest.
+/// A delete stuck on a wedged file is cut off so it cannot hold the rest of the cleanup.
+private func remove(_ item: MeasuredItem, onAdvance: @escaping @Sendable (Int64) -> Void) -> Int64 {
+    let bytes = item.bytes
+    let result = runCommand(
+        "/bin/rm",
+        arguments: ["-rfx", "--", item.url.path],
+        timeout: 180,
+        onTick: { elapsed in
+            let fraction = min(0.9, elapsed / 12)
+            onAdvance(Int64((fraction * Double(bytes)).rounded()))
         }
-        let fraction = min(0.9, elapsed / 12)
-        onAdvance(Int64((fraction * Double(item.bytes)).rounded()))
+    )
+    onAdvance(bytes)
+    if !result.timedOut, result.status == 0 {
+        return bytes
     }
-    onAdvance(item.bytes)
-    return completion.deleted
+    guard let left = remainingBytes(item.url) else { return 0 }
+    return max(0, bytes - left)
 }
 
-private func deleteOne(_ url: URL) -> Bool {
-    do {
-        try FileManager.default.removeItem(at: url)
-        return true
-    } catch {
-        return !FileManager.default.fileExists(atPath: url.path)
-    }
+/// What is still on disk after a partial delete. Nil when it cannot be measured in time.
+private func remainingBytes(_ url: URL) -> Int64? {
+    var info = Darwin.stat()
+    guard lstat(url.path, &info) == 0 else { return errno == ENOENT ? 0 : nil }
+    guard info.st_mode & S_IFMT == S_IFDIR else { return Int64(info.st_blocks) * 512 }
+    return directorySize(url)
 }
 
 /// `docker system df` is the estimate. If the daemon does not answer, Docker rows are left out of the checklist.
@@ -646,122 +767,6 @@ private func parseDuLine(_ line: String) -> (kb: Int64, path: String)? {
     return (kb, path)
 }
 
-// MARK: - Process
-
-private struct CommandResult: Sendable {
-    var status: Int32
-    var stdout: Data
-    var timedOut: Bool
-}
-
-/// Runs a command and always drains both pipes. Waiting for Docker without reading its output fills the pipe and the button never leaves "Cleaning disk…".
-private func runCommand(
-    _ executable: String,
-    arguments: [String],
-    timeout: TimeInterval,
-    stallTimeout: TimeInterval? = nil,
-    onStdout: (@Sendable (Data) -> Void)? = nil,
-    onTick: (@Sendable (TimeInterval) -> Void)? = nil
-) -> CommandResult {
-    let process = Process()
-    process.executableURL = URL(fileURLWithPath: executable)
-    process.arguments = arguments
-    let stdoutPipe = Pipe()
-    let stderrPipe = Pipe()
-    process.standardOutput = stdoutPipe
-    process.standardError = stderrPipe
-    process.standardInput = FileHandle.nullDevice
-
-    let stdoutFD = dup(stdoutPipe.fileHandleForReading.fileDescriptor)
-    let stderrFD = dup(stderrPipe.fileHandleForReading.fileDescriptor)
-    guard stdoutFD >= 0, stderrFD >= 0 else {
-        if stdoutFD >= 0 { Darwin.close(stdoutFD) }
-        if stderrFD >= 0 { Darwin.close(stderrFD) }
-        return CommandResult(status: 1, stdout: Data(), timedOut: false)
-    }
-
-    do {
-        try process.run()
-    } catch {
-        Darwin.close(stdoutFD)
-        Darwin.close(stderrFD)
-        return CommandResult(status: 1, stdout: Data(), timedOut: false)
-    }
-
-    let clock = OutputClock()
-    let stdoutBox = DataBox()
-    let readers = DispatchGroup()
-    readers.enter()
-    DispatchQueue.global(qos: .utility).async {
-        drain(fd: stdoutFD, into: stdoutBox, clock: clock, store: true, onChunk: onStdout)
-        readers.leave()
-    }
-    readers.enter()
-    DispatchQueue.global(qos: .utility).async {
-        drain(fd: stderrFD, into: DataBox(), clock: clock, store: false, onChunk: nil)
-        readers.leave()
-    }
-
-    let started = Date()
-    var timedOut = false
-    while process.isRunning {
-        let elapsed = Date().timeIntervalSince(started)
-        let stalled = stallTimeout.map { clock.idle >= $0 } ?? false
-        if elapsed >= timeout || stalled {
-            timedOut = true
-            process.terminate()
-            break
-        }
-        onTick?(elapsed)
-        Thread.sleep(forTimeInterval: 0.2)
-    }
-    if process.isRunning {
-        let killAfter = Date().addingTimeInterval(2)
-        while process.isRunning, Date() < killAfter {
-            Thread.sleep(forTimeInterval: 0.05)
-        }
-        if process.isRunning {
-            kill(process.processIdentifier, SIGKILL)
-        }
-    }
-    process.waitUntilExit()
-
-    let finished = DispatchSemaphore(value: 0)
-    DispatchQueue.global(qos: .utility).async {
-        readers.wait()
-        finished.signal()
-    }
-    _ = finished.wait(timeout: .now() + 3)
-    return CommandResult(status: process.terminationStatus, stdout: stdoutBox.copy(), timedOut: timedOut)
-}
-
-private func drain(
-    fd: Int32,
-    into box: DataBox,
-    clock: OutputClock,
-    store: Bool,
-    onChunk: (@Sendable (Data) -> Void)?
-) {
-    defer { Darwin.close(fd) }
-    var buffer = [UInt8](repeating: 0, count: 64 * 1024)
-    while true {
-        let count = buffer.withUnsafeMutableBytes { raw -> Int in
-            guard let base = raw.baseAddress else { return 0 }
-            return Darwin.read(fd, base, raw.count)
-        }
-        if count > 0 {
-            clock.mark()
-            guard store else { continue }
-            let chunk = Data(buffer.prefix(count))
-            box.append(chunk)
-            onChunk?(chunk)
-            continue
-        }
-        if count < 0, errno == EINTR { continue }
-        break
-    }
-}
-
 // MARK: - Shared state
 
 private final class ProgressRelay: @unchecked Sendable {
@@ -840,19 +845,19 @@ private final class DockerBox: @unchecked Sendable {
 
 private final class GroupedItems: @unchecked Sendable {
     private let lock = NSLock()
-    private var stored: [CleanKind: [MeasuredItem]] = [:]
+    private var stored: [CleanKind: MeasuredRoot] = [:]
 
-    func set(_ kind: CleanKind, _ items: [MeasuredItem]) {
+    func set(_ kind: CleanKind, _ root: MeasuredRoot) {
         lock.lock()
-        stored[kind] = items
+        stored[kind] = root
         lock.unlock()
     }
 
-    func items(_ kind: CleanKind) -> [MeasuredItem] {
+    func root(_ kind: CleanKind) -> MeasuredRoot {
         lock.lock()
-        let items = stored[kind] ?? []
+        let root = stored[kind] ?? MeasuredRoot(items: [], busy: [])
         lock.unlock()
-        return items
+        return root
     }
 }
 
@@ -873,66 +878,6 @@ private final class SizeTable: @unchecked Sendable {
         let sizes = sizes
         lock.unlock()
         return sizes
-    }
-}
-
-private final class Completion: @unchecked Sendable {
-    private let lock = NSLock()
-    private let semaphore = DispatchSemaphore(value: 0)
-    private var didDelete = false
-
-    func finish(deleted: Bool) {
-        lock.lock()
-        didDelete = deleted
-        lock.unlock()
-        semaphore.signal()
-    }
-
-    func poll(for timeout: TimeInterval) -> Bool {
-        semaphore.wait(timeout: .now() + timeout) == .success
-    }
-
-    var deleted: Bool {
-        lock.lock()
-        let didDelete = didDelete
-        lock.unlock()
-        return didDelete
-    }
-}
-
-private final class OutputClock: @unchecked Sendable {
-    private let lock = NSLock()
-    private var last = Date()
-
-    func mark() {
-        lock.lock()
-        last = Date()
-        lock.unlock()
-    }
-
-    var idle: TimeInterval {
-        lock.lock()
-        let last = last
-        lock.unlock()
-        return Date().timeIntervalSince(last)
-    }
-}
-
-private final class DataBox: @unchecked Sendable {
-    private let lock = NSLock()
-    private var data = Data()
-
-    func append(_ chunk: Data) {
-        lock.lock()
-        data.append(chunk)
-        lock.unlock()
-    }
-
-    func copy() -> Data {
-        lock.lock()
-        let data = data
-        lock.unlock()
-        return data
     }
 }
 
