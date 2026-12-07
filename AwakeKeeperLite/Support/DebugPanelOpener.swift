@@ -5,6 +5,7 @@ import AppKit
 /// - `AWAKEKEEPER_OPEN_PANEL`: open the menu bar panel shortly after launch.
 /// - `AWAKEKEEPER_ACTIVATE`: turn Keep Mac Awake on at launch.
 /// - `AWAKEKEEPER_RECLAIM`: run Free Memory at launch.
+/// - `AWAKEKEEPER_LID_ON`: turn Keep Running with Lid Closed on at launch.
 ///
 /// Read elsewhere, so the destructive buttons can be tried without touching real apps or data:
 /// - `AWAKEKEEPER_RECLAIM_ONLY`: Free Memory only closes apps whose bundle path starts with this prefix.
@@ -22,6 +23,11 @@ enum DebugPanelOpener {
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(400))
                 MemoryReclaimer.shared.reclaim()
+            }
+        }
+        if environment["AWAKEKEEPER_LID_ON"] != nil {
+            Task { @MainActor in
+                _ = await LidCloseController.shared.setEnabled(true)
             }
         }
         guard environment["AWAKEKEEPER_OPEN_PANEL"] != nil else { return }

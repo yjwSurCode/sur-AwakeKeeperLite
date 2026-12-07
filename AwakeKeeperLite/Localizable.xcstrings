@@ -2303,10 +2303,100 @@
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "切换时免输密码" } }
       }
     },
-    "Approve once, then this switch needs no password.": {
+    "Approve once. Then switching, pausing on battery, and resuming need no password.": {
       "comment": "Subtitle when password-free closed-lid switching is off.",
       "localizations": {
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "一次性授权后，切换合盖无需每次输密码" } }
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "一次性授权后，切换、拔电暂停和插电恢复都不用输密码" } }
+      }
+    },
+    "Paused on battery. Resumes when plugged in": {
+      "comment": "Subtitle under the closed-lid switch while it is on but paused because the Mac is on battery.",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "用电池时已暂停，插上电源自动恢复" } }
+      }
+    },
+    "Battery low, so sleep is allowed. Resumes at 15% or when plugged in": {
+      "comment": "Subtitle under the closed-lid switch while it is paused at 10% battery.",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "电量低，已暂停并允许睡眠，充到 15% 或插电后恢复" } }
+      }
+    },
+    "Cooling is limited with the lid closed. Unplugging pauses it.": {
+      "comment": "Warning under the closed-lid switch when it follows the power adapter.",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "合盖散热有限，拔掉电源会自动暂停" } }
+      }
+    },
+    "Heat and battery risk. Pauses at 10% battery.": {
+      "comment": "Warning under the closed-lid switch when it keeps running on battery.",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "散热 / 电量风险，电量到 10% 会暂停" } }
+      }
+    },
+    "Other software turned this off %lld times. Each time it was put back.": {
+      "comment": "Note under the closed-lid switch. Another program cleared the setting this many times and the app set it again.",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "其他程序关掉过 %lld 次，都已自动改回" } }
+      }
+    },
+    "Keep Running on Battery": {
+      "comment": "Option under the closed-lid switch. Stays on with the power adapter unplugged, down to 10% battery.",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "用电池时也继续运行" } }
+      }
+    },
+    "Turn on No Password Next Time first.": {
+      "comment": "Detail under Keep Running on Battery when the password-free switch is off.",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "需要先打开「切换时免输密码」" } }
+      }
+    },
+    "Stays on until the battery reaches 10%.": {
+      "comment": "Detail under Keep Running on Battery when it is on.",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "用电池也不暂停，电量到 10% 时允许睡眠" } }
+      }
+    },
+    "Unplugging pauses it. Plugging in resumes it.": {
+      "comment": "Detail under Keep Running on Battery when it is off.",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "拔掉电源就暂停，插上电源自动恢复" } }
+      }
+    },
+    "On battery, so closed-lid mode was turned off.": {
+      "comment": "Note after password-free switching is removed while on battery.",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "正在用电池，合盖继续运行已关闭" } }
+      }
+    },
+    "On battery. Plug in the power adapter, then turn this on.": {
+      "comment": "Note when closed-lid mode cannot start on battery without the password-free switch.",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "正在用电池，插上电源后再打开" } }
+      }
+    },
+    "Unplugged, so closed-lid mode was turned off.": {
+      "comment": "Note after unplugging turned closed-lid mode off.",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "拔掉了电源，合盖继续运行已关闭" } }
+      }
+    },
+    "Other software turned closed-lid mode off. With No Password Next Time on, it is put back automatically.": {
+      "comment": "Note when another program cleared the setting and it could not be set again without a password.",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "合盖继续运行被其他程序关掉了。打开「切换时免输密码」后会自动改回" } }
+      }
+    },
+    "Could not resume closed-lid mode without a password. Turn it on again.": {
+      "comment": "Note when plugging in could not resume closed-lid mode.",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "没能免密码恢复合盖继续运行，请重新打开" } }
+      }
+    },
+    "Could not allow sleep on battery. The Mac still stays awake with the lid closed.": {
+      "comment": "Error when the app could not pause closed-lid mode on battery.",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "用电池时没能恢复睡眠，合盖后仍不会睡眠" } }
       }
     },
     "Approved once. This switch needs no password.": {

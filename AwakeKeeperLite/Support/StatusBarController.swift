@@ -94,7 +94,7 @@ final class StatusBarController: NSObject {
     private func observeChanges() {
         withObservationTracking {
             _ = SleepInhibitor.shared.isActive
-            _ = LidCloseController.shared.isEnabled
+            _ = LidCloseController.shared.isHoldingAwake
             _ = MemoryMonitor.shared.usagePercent
             _ = CPUTemperatureMonitor.shared.celsius
         } onChange: { [weak self] in
@@ -108,7 +108,7 @@ final class StatusBarController: NSObject {
     private func refreshButton() {
         guard let button = statusItem?.button else { return }
 
-        let isActive = SleepInhibitor.shared.isActive || LidCloseController.shared.isEnabled
+        let isActive = SleepInhibitor.shared.isActive || LidCloseController.shared.isHoldingAwake
         let percent = MemoryMonitor.shared.usagePercent
         let celsius = CPUTemperatureMonitor.shared.celsius
 

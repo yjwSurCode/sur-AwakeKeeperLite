@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var powerStateObserver: PowerStateObserver?
     private var isRestoringSleepOnQuit = false
+    private var terminationSignal: DispatchSourceSignal?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if CommandLine.arguments.contains("--unregister-login-item") {
@@ -20,9 +21,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Self.applyDockIconPolicy(showDockIcon: Preferences.shared.showDockIcon)
         _ = MemoryMonitor.shared
         _ = CPUTemperatureMonitor.shared
-        // Keep Mac Awake starts on. The choice lasts for this session only.
+        // Keep Mac Awake starts on for this run. Keep Running with Lid Closed starts on until the user turns it off.
         SleepInhibitor.shared.set(.preventIdleSleep, enabled: true)
-        Task { await LidCloseController.shared.reconcileOnLaunch() }
+        Task { await LidCloseController.shared.enableOnLaunch() }
+        restoreOnTerminationSignal()
         StatusBarController.shared.install()
         ScreenshotHotkey.shared.install()
         if CommandLine.arguments.contains("--register-login-item") {
@@ -49,6 +51,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             sender.reply(toApplicationShouldTerminate: restored)
         }
         return .terminateLater
+    }
+
+    /// `kill` and `killall` skip `applicationShouldTerminate`. Put the backlight and the closed-lid setting back first.
+    /// A no-op handler rather than `SIG_IGN`: an ignored signal stays ignored in child processes such as `pmset`.
+    private func restoreOnTerminationSignal() {
+        signal(SIGTERM) { _ in }
+        let source = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+        source.setEventHandler {
+            MainActor.assumeIsolated {
+                LidCloseController.shared.restoreBeforeExit()
+            }
+            exit(0)
+        }
+        source.resume()
+        terminationSignal = source
     }
 
     func applicationWillTerminate(_ notification: Notification) {

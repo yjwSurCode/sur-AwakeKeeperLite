@@ -12,6 +12,8 @@ final class Preferences {
         static let sleepTimerMinutes = "sleepTimerMinutes"
         static let lidDidSetDisableSleep = "lidDidSetDisableSleep"
         static let lidPasswordlessInstalled = "lidPasswordlessInstalled"
+        static let lidKeepOnBattery = "lidKeepOnBattery"
+        static let lidEnabled = "lidEnabled"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -35,11 +37,24 @@ final class Preferences {
         didSet { defaults.set(passwordlessInstalled, forKey: Key.lidPasswordlessInstalled) }
     }
 
+    /// Closed-lid mode stays on with the power adapter unplugged, down to 10% battery.
+    var lidKeepOnBattery: Bool {
+        didSet { defaults.set(lidKeepOnBattery, forKey: Key.lidKeepOnBattery) }
+    }
+
+    /// Closed-lid mode turns on at launch. A missing value means on.
+    var lidEnabled: Bool {
+        didSet { defaults.set(lidEnabled, forKey: Key.lidEnabled) }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         showDockIcon = defaults.bool(forKey: Key.showDockIcon)
         sleepTimerMinutes = max(0, defaults.integer(forKey: Key.sleepTimerMinutes))
         didSetDisableSleep = defaults.bool(forKey: Key.lidDidSetDisableSleep)
         passwordlessInstalled = defaults.bool(forKey: Key.lidPasswordlessInstalled)
+        lidKeepOnBattery = defaults.bool(forKey: Key.lidKeepOnBattery)
+        // `bool(forKey:)` is false when the key is missing, so a first launch would stay off.
+        lidEnabled = defaults.object(forKey: Key.lidEnabled) == nil || defaults.bool(forKey: Key.lidEnabled)
     }
 }

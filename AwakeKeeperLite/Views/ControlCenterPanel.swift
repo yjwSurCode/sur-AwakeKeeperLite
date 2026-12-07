@@ -39,6 +39,9 @@ struct ControlCenterPanel: View {
         }
         .padding(16)
         .frame(width: Self.panelWidth)
+        // The menu bar popover is clear glass. Over a dark window the rows turn dark
+        // while the text stays in the light-mode color, so the panel looks dim.
+        .background(Color(nsColor: .windowBackgroundColor))
         .background(PanelFocusReset())
         .alert(String(localized: "Force Quit"), isPresented: $confirmingForceQuit) {
             Button(String(localized: "Force Quit"), role: .destructive) {
@@ -116,7 +119,7 @@ struct ControlCenterPanel: View {
     }
 
     private var stayAwakeIsOn: Bool {
-        inhibitor.isActive || lid.isEnabled
+        inhibitor.isActive || lid.isHoldingAwake
     }
 
     // MARK: - Stay awake tile
@@ -753,7 +756,8 @@ struct ControlCenterPanel: View {
     }
 }
 
-/// Closed-lid row: the switch asks before changing `SleepDisabled`, then shows the heat warning.
+/// Closed-lid row: the switch asks before changing `SleepDisabled`, then shows whether it is
+/// holding the Mac awake or paused on battery.
 private struct LidCloseSection: View {
     @State private var lid = LidCloseController.shared
     @State private var pendingConfirm = false
@@ -766,8 +770,8 @@ private struct LidCloseSection: View {
                 ControlRowLabel(
                     symbolName: "laptopcomputer",
                     title: String(localized: "Keep Running with Lid Closed"),
-                    subtitle: String(localized: "Tasks keep running after the lid closes"),
-                    isHighlighted: lid.isEnabled
+                    subtitle: subtitle,
+                    isHighlighted: lid.isHoldingAwake
                 )
                 Spacer(minLength: 8)
                 Toggle(String(localized: "Keep Running with Lid Closed"), isOn: lidBinding)
@@ -788,17 +792,83 @@ private struct LidCloseSection: View {
                 warning
             }
 
+            if let notice = lid.notice {
+                secondaryNote(notice)
+            }
+
+            if lid.isEnabled, lid.restoreCount > 0 {
+                secondaryNote(String(localized: "Other software turned this off \(lid.restoreCount) times. Each time it was put back."))
+            }
+
             if let error = lid.lastError {
                 InlineErrorText(message: error)
                     .padding(.leading, TileMetrics.textIndent)
             }
 
-            passwordless
+            optionRow(
+                title: String(localized: "Keep Running on Battery"),
+                detail: batteryDetail,
+                isOn: Binding(
+                    get: { lid.keepsRunningOnBattery },
+                    set: { lid.setKeepOnBattery($0) }
+                ),
+                isDisabled: lid.isBusy || !lid.passwordlessEnabled
+            )
+
+            optionRow(
+                title: String(localized: "No Password Next Time"),
+                detail: lid.passwordlessEnabled
+                    ? String(localized: "Approved once. This switch needs no password.")
+                    : String(localized: "Approve once. Then switching, pausing on battery, and resuming need no password."),
+                isOn: passwordlessBinding,
+                isDisabled: lid.isBusy
+            )
         }
         .tileRowPadding()
         .onChange(of: lid.isEnabled) { _, isOn in
             if isOn { pendingConfirm = false }
         }
+    }
+
+    private var subtitle: String {
+        guard lid.isEnabled, !lid.isHoldingAwake else {
+            return String(localized: "Tasks keep running after the lid closes")
+        }
+        switch lid.pauseReason {
+        case .onBattery:
+            return String(localized: "Paused on battery. Resumes when plugged in")
+        case .lowBattery:
+            return String(localized: "Battery low, so sleep is allowed. Resumes at 15% or when plugged in")
+        case nil:
+            return String(localized: "Tasks keep running after the lid closes")
+        }
+    }
+
+    private var warningText: String {
+        if !lid.passwordlessEnabled {
+            return String(localized: "Heat and battery risk. Keep it plugged in.")
+        }
+        if lid.keepsRunningOnBattery {
+            return String(localized: "Heat and battery risk. Pauses at 10% battery.")
+        }
+        return String(localized: "Cooling is limited with the lid closed. Unplugging pauses it.")
+    }
+
+    private var batteryDetail: String {
+        if !lid.passwordlessEnabled {
+            return String(localized: "Turn on No Password Next Time first.")
+        }
+        return lid.keepsRunningOnBattery
+            ? String(localized: "Stays on until the battery reaches 10%.")
+            : String(localized: "Unplugging pauses it. Plugging in resumes it.")
+    }
+
+    private func secondaryNote(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 10))
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, TileMetrics.textIndent)
     }
 
     private var lidBinding: Binding<Bool> {
@@ -825,7 +895,7 @@ private struct LidCloseSection: View {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 9))
                 .foregroundStyle(Color(nsColor: .systemOrange))
-            Text("Heat and battery risk. Keep it plugged in.")
+            Text(warningText)
                 .font(.system(size: 10))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -862,28 +932,22 @@ private struct LidCloseSection: View {
         .padding(.leading, TileMetrics.textIndent)
     }
 
-    private var passwordless: some View {
+    private func optionRow(title: String, detail: String, isOn: Binding<Bool>, isDisabled: Bool) -> some View {
         HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
-                Text("No Password Next Time")
+                Text(title)
                     .font(.system(size: 12, weight: .medium))
-                Group {
-                    if lid.passwordlessEnabled {
-                        Text("Approved once. This switch needs no password.")
-                    } else {
-                        Text("Approve once, then this switch needs no password.")
-                    }
-                }
-                .font(.system(size: 10))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+                Text(detail)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
-            Toggle(String(localized: "No Password Next Time"), isOn: passwordlessBinding)
+            Toggle(title, isOn: isOn)
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .controlSize(.mini)
-                .disabled(lid.isBusy)
+                .disabled(isDisabled)
         }
         .padding(.leading, TileMetrics.textIndent)
         .padding(.top, 2)
